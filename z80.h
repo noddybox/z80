@@ -33,6 +33,10 @@
 /* ---------------------------------------- TYPES
 */
 
+/* Remove this to disable the disassembler (saving some memory)
+*/
+#define Z80_DISASSEMBLER_ENABLED
+
 /* The processor
 */
 struct Z80;
@@ -212,6 +216,11 @@ void	Z80Exec(Z80 *cpu);
 Z80Val	Z80Cycles(Z80 *cpu);
 void	Z80GetState(Z80 *cpu, Z80State *state);
 void	Z80SetState(Z80 *cpu, const Z80State *state);
+
+
+/* Simple disassembly.  addr is updated on exit.
+*/
+const char *Z80Disassemble(Z80 *cpu, Z80Word *addr);
 
 #endif
 
