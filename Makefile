@@ -1,0 +1,69 @@
+# z80 - Z80 emulation
+# 
+# Copyright (C) 2006  Ian Cowburn (ianc@noddybox.demon.co.uk)
+# 
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+# 
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# 
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, write to the Free Software
+# Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+# 
+# -------------------------------------------------------------------------
+# 
+# $Id: Makefile,v 1.1.1.1 2006-08-20 17:39:42 ianc Exp $
+# 
+
+# This CFLAGS assumes that gcc is being used.
+# Simply comment out if not, and replace as needed.
+# Other CFLAGS lines *are* required.
+#
+CFLAGS	=	-Wall -Werror -pedantic -ansi -O2 -finline-functions
+
+TARGET	=	emma
+
+SOURCE	=	z80.c	\
+		emma.c
+
+OBJECTS	=	z80.o	\
+		emma.o 
+
+all: $(TARGET) emucpm.hex
+
+$(TARGET): $(OBJECTS)
+	ld -o $(TARGET) $(OBJECTS)
+
+emucpm.hex: emucpm.z80
+	tpasm -P Z80 -o intel emucpm.hex emucpm.z80
+
+clean:
+	rm -f $(TARGET) $(OBJECTS) core $(TARGET).exe emucpm.hex 
+
+depend:
+	makedepend  -- $(CFLAGS) -- $(SOURCE)
+	if test -e Makefile ; then rm -f Makefile.bak ; fi
+
+# DO NOT DELETE THIS LINE -- make depend depends on it
+
+z80.o: /usr/include/stddef.h /usr/include/sys/cdefs.h
+z80.o: /usr/include/sys/_null.h /usr/include/sys/_types.h
+z80.o: /usr/include/machine/_types.h /usr/include/stdlib.h
+z80.o: /usr/include/stdio.h /usr/include/string.h /usr/include/strings.h
+z80.o: /usr/include/ctype.h /usr/include/_ctype.h /usr/include/runetype.h
+z80.o: /usr/include/limits.h /usr/include/sys/limits.h
+z80.o: /usr/include/machine/_limits.h /usr/include/sys/syslimits.h z80.h
+emma.o: /usr/include/stdlib.h /usr/include/sys/cdefs.h
+emma.o: /usr/include/sys/_null.h /usr/include/sys/_types.h
+emma.o: /usr/include/machine/_types.h /usr/include/stdio.h
+emma.o: /usr/include/string.h /usr/include/strings.h /usr/include/ctype.h
+emma.o: /usr/include/_ctype.h /usr/include/runetype.h /usr/include/signal.h
+emma.o: /usr/include/sys/signal.h /usr/include/sys/_sigset.h
+emma.o: /usr/include/machine/signal.h /usr/include/machine/trap.h
+emma.o: /usr/include/stdarg.h z80.h
