@@ -18,7 +18,7 @@
 # 
 # -------------------------------------------------------------------------
 # 
-# $Id: Makefile,v 1.3 2006-08-21 00:01:01 ianc Exp $
+# $Id: Makefile,v 1.4 2006-08-21 22:14:41 ianc Exp $
 # 
 
 # This CFLAGS assumes that gcc is being used.
@@ -37,11 +37,13 @@ TARGET	=	emma
 SOURCE	=	z80.c \
 		z80_decode.c \
 		z80_dis.c \
+		expr.c \
 		emma.c
 
 OBJECTS	=	z80.o \
 		z80_decode.o \
 		z80_dis.o \
+		expr.o \
 		emma.o 
 
 all: $(TARGET) emucpm.hex
@@ -63,10 +65,20 @@ depend:
 
 z80.o: /usr/include/stdlib.h /usr/include/sys/cdefs.h
 z80.o: /usr/include/sys/_null.h /usr/include/sys/_types.h
-z80.o: /usr/include/machine/_types.h z80.h z80_private.h
+z80.o: /usr/include/machine/_types.h /usr/include/string.h
+z80.o: /usr/include/strings.h z80.h z80_private.h
 z80_decode.o: /usr/include/stdlib.h /usr/include/sys/cdefs.h
 z80_decode.o: /usr/include/sys/_null.h /usr/include/sys/_types.h
 z80_decode.o: /usr/include/machine/_types.h z80.h z80_private.h
+z80_dis.o: /usr/include/stdio.h /usr/include/sys/cdefs.h
+z80_dis.o: /usr/include/sys/_null.h /usr/include/sys/_types.h
+z80_dis.o: /usr/include/machine/_types.h /usr/include/string.h
+z80_dis.o: /usr/include/strings.h /usr/include/stdarg.h z80.h z80_private.h
+expr.o: /usr/include/stdlib.h /usr/include/sys/cdefs.h
+expr.o: /usr/include/sys/_null.h /usr/include/sys/_types.h
+expr.o: /usr/include/machine/_types.h /usr/include/stdio.h
+expr.o: /usr/include/string.h /usr/include/strings.h /usr/include/ctype.h
+expr.o: /usr/include/_ctype.h /usr/include/runetype.h
 emma.o: /usr/include/stdlib.h /usr/include/sys/cdefs.h
 emma.o: /usr/include/sys/_null.h /usr/include/sys/_types.h
 emma.o: /usr/include/machine/_types.h /usr/include/stdio.h
