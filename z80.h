@@ -33,10 +33,6 @@
 /* ---------------------------------------- TYPES
 */
 
-/* Remove this to disable the disassembler (saving some memory)
-*/
-#define Z80_DISASSEMBLER_ENABLED
-
 /* The processor
 */
 struct Z80;
