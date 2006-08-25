@@ -182,7 +182,7 @@ static void DisplayState(void)
     Log("BC=%4.4x  DE=%4.4x  HL=%4.4x  ",s.BC,s.DE,s.HL);
     Log("IX=%4.4x  IY=%4.4x  SP=%4.4x\n",s.IX,s.IY,s.SP);
     Log("I=%2.2x  IM=%2.2x  R=%2.2x  ",s.I,s.IM,s.R);
-    Log("IFF1=%2.2x  IFF2=%2.2x\n",s.IFF1,s.IFF2);
+    Log("IFF1=%2.2x  IFF2=%2.2x  CYCLES=%lu\n",s.IFF1,s.IFF2,s.cycle);
     Log("%4.4x: ",s.PC);
     Log("%s\n",Disassemble(&s.PC));
 }
