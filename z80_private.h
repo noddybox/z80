@@ -135,8 +135,8 @@ struct Z80
 #define B5_Z80			0x20
 
 
-#define SET(v,b)		v|=b
-#define CLR(v,b)		v&=~(b)
+#define SET(v,b)		(v)|=b
+#define CLR(v,b)		(v)&=~(b)
 
 #define SETFLAG(f)		SET(cpu->AF.b[LO],f)
 #define CLRFLAG(f)		CLR(cpu->AF.b[LO],f)
