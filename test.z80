@@ -3,15 +3,30 @@
 ;
 	org	0
 
-	ld	hl,$1234
-	push	hl
-	pop	af
-	ld	bc,$5678
-	ld	de,$9abc
-	ld	hl,$def0
-	ld	ix,$dead
-	ld	iy,$beef
+	ld	bc,1
+	ld	de,2
+	ld	hl,3
+	ld	ix,4
+	ld	iy,5
 
+	push	af
+	push	bc
+	push	de
+	push	hl
+	push	ix
+	push	iy
+	add	a,80
+	ld	bc,$ffff
+	ld	de,$ffff
+	ld	hl,$ffff
+	ld	ix,$ffff
+	ld	iy,$ffff
+	pop	iy
+	pop	ix
+	pop	hl
+	pop	de
+	pop	bc
+	pop	af
 loop:
-	inc	b
-	jp	loop
+	add	ix,bc
+	jr	loop
