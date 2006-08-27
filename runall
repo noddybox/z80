@@ -1,4 +1,4 @@
 i emucpm.hex
-l zexall.com 0x100
+i zexall.hex
 s
 r 0x100
