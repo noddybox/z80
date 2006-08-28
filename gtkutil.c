@@ -32,7 +32,7 @@
 #include <string.h>
 #include <stdarg.h>
 
-#include "dialog.h"
+#include "gtkutil.h"
 
 
 /* ---------------------------------------- CONSTS
@@ -107,6 +107,7 @@ void DialogOK(const char *format, ...)
     va_end(va);
 
     dialog=gtk_dialog_new();
+    gtk_window_set_title (GTK_WINDOW (dialog), "GEMMA -- Alert");
     button=gtk_button_new_with_label("OK");
     label=gtk_label_new(text);
 
@@ -124,7 +125,7 @@ void DialogOK(const char *format, ...)
 
     gtk_window_set_transient_for(GTK_WINDOW(dialog),GTK_WINDOW(parent));
     gtk_window_set_modal(GTK_WINDOW(dialog),TRUE);
-    gtk_window_set_position(GTK_WINDOW(dialog),GTK_WIN_POS_MOUSE);
+    gtk_window_set_position(GTK_WINDOW(dialog),GTK_WIN_POS_CENTER_ON_PARENT);
 
     gtk_widget_show(button);
     gtk_widget_show(label);
@@ -147,6 +148,7 @@ int DialogYesNo(const char *format, ...)
     va_end(va);
 
     dialog=gtk_dialog_new();
+    gtk_window_set_title (GTK_WINDOW (dialog), "GEMMA -- Question");
     yes=gtk_button_new_with_label("Yes");
     no=gtk_button_new_with_label("No");
     label=gtk_label_new(text);
@@ -175,7 +177,7 @@ int DialogYesNo(const char *format, ...)
 
     gtk_window_set_transient_for(GTK_WINDOW(dialog),GTK_WINDOW(parent));
     gtk_window_set_modal(GTK_WINDOW(dialog),TRUE);
-    gtk_window_set_position(GTK_WINDOW(dialog),GTK_WIN_POS_MOUSE);
+    gtk_window_set_position(GTK_WINDOW(dialog),GTK_WIN_POS_CENTER_ON_PARENT);
     /* gtk_object_set(GTK_OBJECT(dialog),"type",GTK_WINDOW_POPUP,NULL); */
 
     gtk_widget_show(yes);
@@ -216,7 +218,7 @@ int DialogFSelect(const char *title, char path[])
 
     gtk_window_set_transient_for(GTK_WINDOW(dialog),GTK_WINDOW(parent));
     gtk_window_set_modal(GTK_WINDOW(dialog),TRUE);
-    gtk_window_set_position(GTK_WINDOW(dialog),GTK_WIN_POS_MOUSE);
+    gtk_window_set_position(GTK_WINDOW(dialog),GTK_WIN_POS_CENTER_ON_PARENT);
 
     gtk_widget_show(dialog);
 

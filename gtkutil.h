@@ -26,11 +26,11 @@
 
 */
 
-#ifndef GEMMA_DIALOG_H
+#ifndef GEMMA_GTKUTIL_H
 
 #include <gtk/gtk.h>
 
-#define GEMMA_DIALOG_H
+#define GEMMA_GTKUTIL_H
 
 
 /* Sets the parent widget for displayed dialogs
