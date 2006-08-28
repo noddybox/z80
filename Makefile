@@ -18,8 +18,13 @@
 # 
 # -------------------------------------------------------------------------
 # 
-# $Id: Makefile,v 1.9 2006-08-28 19:14:59 ianc Exp $
+# $Id: Makefile,v 1.10 2006-08-28 20:07:22 ianc Exp $
 # 
+
+#
+# CONFIGUATION
+# ============
+#
 
 # This CFLAGS assumes that gcc is being used.
 # Simply comment out if not, and replace as needed.
@@ -33,8 +38,12 @@ CFLAGS	=	-g -Wall -Werror -pedantic -ansi -O2 -finline-functions
 #	test	- Tests built from source using tpasm.
 #
 TARGETS =	emma
-#TARGETS +=	gemma
+TARGETS +=	gemma
 TARGETS +=	tests
+
+# If you're building GEMMA, you need this.
+#
+CFLAGS	+=	`pkg-config --cflags gtk+-2.0`
 
 # Remove this to disable the disassembler (saving some memory)
 #
@@ -46,11 +55,21 @@ CFLAGS	+=	-DENABLE_READLINE
 LIBS	+=	-lreadline
 
 
+#
+# END OF CONFIGUATION
+# ===================
+#
+
+
 SOURCE	=	z80.c \
 		z80_decode.c \
 		z80_dis.c \
 		expr.c \
-		emma.c
+		emma.c \
+		main.c \
+		support.c \
+		callbacks.c \
+		interface.c
 
 BASE_O	=	z80.o \
 		z80_decode.o \
@@ -59,7 +78,10 @@ BASE_O	=	z80.o \
 
 EMMA_O	=	emma.o 
 
-GEMMA_O	=	gemma.o 
+GEMMA_O	=	main.o \
+		support.o \
+		callbacks.o \
+		interface.o
 
 all: $(TARGETS)
 
@@ -67,8 +89,7 @@ emma: $(BASE_O) $(EMMA_O)
 	cc -o emma $(BASE_O) $(EMMA_O) $(LIBS)
 
 gemma: $(BASE_O) $(GEMMA_O)
-	cc `pkg-config --cflags gtk+-2.0` -o gemma $(GBASE_O) $(GEMMA_O) \
-	    `pkg-config --libs gtk+-2.0`
+	cc -o gemma $(GBASE_O) $(GEMMA_O) `pkg-config --libs gtk+-2.0`
 
 tests: emucpm.hex zexdoc.hex zexall.hex
 
