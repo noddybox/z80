@@ -216,6 +216,11 @@ struct Z80
 
 
 
+/* ---------------------------------------- LABELS
+*/
+extern Z80Label			*z80_labels;
+
+
 /* ---------------------------------------- FLAG TABLES
 */
 extern Z80Byte			PSZtable[512];

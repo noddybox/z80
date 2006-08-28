@@ -46,12 +46,6 @@ static const char id[]="$Id$";
 #define LO(w)	((w)&0xff)
 #define MK(h,l)	(((Z80Word)(h))<<8|(l))
 
-typedef struct
-{
-    Z80Word	address;
-    const char	*label;
-} Z80Label;
-
 /* ---------------------------------------- GLOBALS
 */
 static Z80		*z80;
@@ -664,6 +658,8 @@ static void DoLabel(int no, const char *arg[])
 
     if (label)
     	label[f].label=NULL;
+
+    Z80SetLabels(label);
 
     fclose(fp);
 }

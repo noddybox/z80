@@ -38,6 +38,7 @@ static const char ident[]="$Id$";
 static const char ident_z80_header[]=Z80_H;
 static const char ident_z80_private_header[]=Z80_PRIVATE_H;
 
+Z80Label        *z80_labels=NULL;
 
 /* ---------------------------------------- PRIVATE FUNCTIONS
 */
@@ -306,6 +307,12 @@ void Z80SetState(Z80 *cpu, const Z80State *state)
 Z80Val Z80Cycles(Z80 *cpu)
 {
     return cpu->cycle;
+}
+
+
+void Z80SetLabels(Z80Label labels[])
+{
+    z80_labels=labels;
 }
 
 

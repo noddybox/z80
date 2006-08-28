@@ -146,6 +146,17 @@ typedef enum
 } Z80FlagRegister;
 
 
+/* Disassembly label -- only useful if ENABLE_DISASSEMBLER is set.
+   Labels are stored as an array, where a NULL in the label field marks
+   the end of the list.
+*/
+typedef struct
+{
+    Z80Word	address;
+    const char	*label;
+} Z80Label;
+
+
 /* ---------------------------------------- INTERFACES
 */
 
@@ -212,6 +223,11 @@ void	Z80Exec(Z80 *cpu);
 Z80Val	Z80Cycles(Z80 *cpu);
 void	Z80GetState(Z80 *cpu, Z80State *state);
 void	Z80SetState(Z80 *cpu, const Z80State *state);
+
+
+/* Set address to label mappings for the disassembler
+*/
+void	Z80SetLabels(Z80Label labels[]);
 
 
 /* Simple disassembly.  addr is updated on exit.
