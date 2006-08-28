@@ -1,4 +1,5 @@
 i emucpm.hex
 i zexall.hex
+D zexall.lbl
 s
 r 0x100
