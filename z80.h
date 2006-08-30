@@ -174,6 +174,11 @@ Z80	*Z80Init(Z80Memory memory,
 void	Z80Reset(Z80 *cpu);
 
 
+/* Sets the PC
+*/
+void	Z80SetPC(Z80 *cpu, Z80Word PC);
+
+
 /* Sets the cycle count to the specified count
 */
 void	Z80ResetCycles(Z80 *cpu, Z80Val cycles);

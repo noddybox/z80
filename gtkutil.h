@@ -55,6 +55,10 @@ int	DialogYesNo(const char *format, ...);
 */
 int	DialogFSelect(const char *title, char path[]);
 
+/* Append text to a text view
+*/
+void	AppendText(GtkWidget *w, const char *text);
+
 
 #endif
 
