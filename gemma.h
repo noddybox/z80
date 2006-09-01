@@ -45,7 +45,7 @@ void		GEMMA_UpdateDisplay(GEMMA_View view);
 void		GEMMA_Step(void);
 void		GEMMA_StepOver(void);
 void		GEMMA_Run(void);
-void		GEMMA_RunUntil(const char *expr);
+void		GEMMA_RunUntil(void);
 void		GEMMA_Stop(void);
 void		GEMMA_Interrupt(int nmi);
 

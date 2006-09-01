@@ -40,3 +40,7 @@ OnQuit                                 (GtkButton       *button,
 void
 OnMemoryViewChoice                     (GtkComboBox     *combobox,
                                         gpointer         user_data);
+
+void
+OnViewMode                             (GtkToggleButton *togglebutton,
+                                        gpointer         user_data);

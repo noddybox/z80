@@ -53,7 +53,8 @@ int	DialogYesNo(const char *format, ...);
    MAX_PATH long.  If the user selects a file, TRUE is returned and the
    filename copied to path.
 */
-int	DialogFSelect(const char *title, char path[]);
+int	DialogFSelect(const char *title, const char *filter_name,
+		      const char *filter, char path[]);
 
 /* Append text to a text view
 */

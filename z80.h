@@ -179,6 +179,11 @@ void	Z80Reset(Z80 *cpu);
 void	Z80SetPC(Z80 *cpu, Z80Word PC);
 
 
+/* Gets the PC
+*/
+Z80Word	Z80GetPC(Z80 *cpu);
+
+
 /* Sets the cycle count to the specified count
 */
 void	Z80ResetCycles(Z80 *cpu, Z80Val cycles);

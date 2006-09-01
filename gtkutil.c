@@ -46,8 +46,6 @@ static GtkWidget	*dialog;
 static int		dial_done=FALSE;
 static int		selected=FALSE;
 
-static char		saved_path[PATH_MAX+1];
-
 
 /* ---------------------------------------- PRIVATE FUNCTIONS
 */
@@ -63,25 +61,6 @@ static gint DestroyCB(GtkWidget *w, GdkEvent *ev, gpointer data)
 {
     Callback(w,data);
     return TRUE;
-}
-
-
-static gint NoDestroyCB(GtkWidget *w, GdkEvent *ev, gpointer data)
-{
-    dial_done=TRUE;
-    selected=(int)data;
-    return TRUE;
-}
-
-
-static void FselCallback(GtkWidget *w, gpointer data)
-{
-    dial_done=TRUE;
-    selected=(int)data;
-
-    if (selected)
-    	strcpy(saved_path,
-	       gtk_file_selection_get_filename(GTK_FILE_SELECTION(dialog)));
 }
 
 
@@ -190,43 +169,40 @@ int DialogYesNo(const char *format, ...)
 }
 
 
-int DialogFSelect(const char *title, char path[])
+int DialogFSelect(const char *title, const char *filter_name,
+		  const char *filter, char path[])
 {
-    dialog=gtk_file_selection_new(title);
+    GtkWidget *fsel;
+    int ret=FALSE;
+
+    fsel=gtk_file_chooser_dialog_new(title,
+				     GTK_WINDOW(parent),
+				     GTK_FILE_CHOOSER_ACTION_OPEN,
+				     GTK_STOCK_CANCEL, GTK_RESPONSE_CANCEL,
+				     GTK_STOCK_OPEN, GTK_RESPONSE_ACCEPT,
+				     NULL);
 
     if (path[0])
-	gtk_file_selection_set_filename(GTK_FILE_SELECTION(dialog),path);
+	gtk_file_chooser_set_filename(GTK_FILE_CHOOSER(fsel),path);
 
-    gtk_signal_connect(GTK_OBJECT (GTK_FILE_SELECTION(dialog)->ok_button),
-		       "clicked",
-		       GTK_SIGNAL_FUNC (FselCallback),
-		       (gpointer)1);
+    if (filter_name && filter)
+    {
+    	GtkFileFilter *f=gtk_file_filter_new();
+	gtk_file_filter_set_name(GTK_FILE_FILTER(f),filter_name);
+	gtk_file_filter_add_pattern(GTK_FILE_FILTER(f),filter);
+	gtk_file_chooser_set_filter(GTK_FILE_CHOOSER(fsel),
+				    GTK_FILE_FILTER(f));
+    }
 
-    gtk_signal_connect(GTK_OBJECT (GTK_FILE_SELECTION(dialog)->cancel_button),
-		       "clicked",
-		       GTK_SIGNAL_FUNC (FselCallback),
-		       (gpointer)0);
+    if (gtk_dialog_run(GTK_DIALOG(fsel))==GTK_RESPONSE_ACCEPT)
+    {
+	strcpy(path,gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(fsel)));
+	ret=TRUE;
+    }
 
-    gtk_signal_connect(GTK_OBJECT(dialog), "delete_event",
-		       GTK_SIGNAL_FUNC(NoDestroyCB), (gpointer)0);
+    gtk_widget_destroy(fsel);
 
-    gtk_window_set_transient_for(GTK_WINDOW(dialog),GTK_WINDOW(parent));
-    gtk_window_set_modal(GTK_WINDOW(dialog),TRUE);
-    gtk_window_set_position(GTK_WINDOW(dialog),GTK_WIN_POS_CENTER_ON_PARENT);
-
-    gtk_widget_show(dialog);
-
-    dial_done=FALSE;
-
-    while(!dial_done)
-    	gtk_main_iteration();
-
-    if (selected)
-    	strcpy(path,saved_path);
-
-    gtk_widget_destroy(dialog);
-
-    return selected;
+    return ret;
 }
 
 

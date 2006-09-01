@@ -436,23 +436,30 @@ static Stack *ToPostfix(const char *expr)
 	}
 	else
 	{
-	    /* Found an operand - parse and store the operand
-	    */
-	    p=buff;
-
-	    while(*expr && !IS_OPERAND_END(*expr))
+	    if (!isspace(*expr))
 	    {
-	    	*p++=*expr++;
+		/* Found an operand - parse and store the operand
+		*/
+		p=buff;
+
+		while(*expr && !IS_OPERAND_END(*expr))
+		{
+		    *p++=*expr++;
+		}
+
+		*p=0;
+
+		/* Note that operands are marked as unary just to chose one over
+		   the other branch in EvalPostfix() - no other reason
+		*/
+		output=Push(output,TYPE_OPERAND,0,TRUE,buff);
+
+		prev_was_op=FALSE;
 	    }
-
-	    *p=0;
-
-	    /* Note that operands are marked as unary just to chose one over
-	       the other branch in EvalPostfix() - no other reason
-	    */
-	    output=Push(output,TYPE_OPERAND,0,TRUE,buff);
-
-	    prev_was_op=FALSE;
+	    else
+	    {
+	    	expr++;
+	    }
 	}
     }
 

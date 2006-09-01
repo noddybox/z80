@@ -185,6 +185,12 @@ void Z80SetPC(Z80 *cpu,Z80Word PC)
 }
 
 
+Z80Word Z80GetPC(Z80 *cpu)
+{
+    return cpu->PC;
+}
+
+
 void Z80ResetCycles(Z80 *cpu, Z80Val cycles)
 {
     cpu->cycle=cycles;
