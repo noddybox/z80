@@ -27,6 +27,7 @@
 
 */
 #include <stdlib.h>
+#include <limits.h>
 
 #include "z80.h"
 #include "z80_private.h"
@@ -71,6 +72,8 @@ void Z80_InitialiseInternals(void)
     Z80Word f;
     Z80Reg r;
 
+    /* Check endianness
+    */
     r.w=0x1234;
 
     if (r.b[0] == 0x12)
@@ -86,6 +89,13 @@ void Z80_InitialiseInternals(void)
     else
     {
     	exit(1);
+    }
+
+    /* Check variable sizes
+    */
+    if (CHAR_BIT!=8 || sizeof(Z80Word)!=2)
+    {
+    	exit(2);
     }
 
     /* Initialise flag tables
