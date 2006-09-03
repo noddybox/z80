@@ -110,7 +110,7 @@ create_top_window (void)
 
   viewmode_check = gtk_check_button_new_with_mnemonic (_("View as Words"));
   gtk_widget_show (viewmode_check);
-  gtk_box_pack_start (GTK_BOX (hbox3), viewmode_check, FALSE, FALSE, 0);
+  gtk_box_pack_start (GTK_BOX (hbox3), viewmode_check, FALSE, FALSE, 3);
 
   memory_view = gtk_label_new (_("<b>Memory View</b>"));
   gtk_widget_show (memory_view);
@@ -135,9 +135,10 @@ create_top_window (void)
   gtk_widget_show (hbox4);
   gtk_box_pack_start (GTK_BOX (vbox4), hbox4, FALSE, TRUE, 0);
 
-  label1 = gtk_label_new (_("Run Until Expression: "));
+  label1 = gtk_label_new (_("Run Until Expression:"));
   gtk_widget_show (label1);
   gtk_box_pack_start (GTK_BOX (hbox4), label1, FALSE, FALSE, 0);
+  gtk_misc_set_padding (GTK_MISC (label1), 8, 0);
 
   breakpoint_text = gtk_entry_new ();
   gtk_widget_show (breakpoint_text);
