@@ -42,6 +42,9 @@
 
 /* ---------------------------------------- TYPES
 */
+
+typedef signed short	sword;
+
 typedef union
 {
     Z80Word		w;
