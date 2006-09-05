@@ -4,9 +4,6 @@
 
     Copyright (C) 2006  Ian Cowburn <ianc@noddybox.co.uk>
 
-    Some of the opcode routines are based on the Z80 emulation from FUSE,
-    Copyright (c) 1999-2003 Philip Kendall
-
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation; either version 2 of the License, or
@@ -948,33 +945,42 @@ do { \
 /* ---------------------------------------- DAA
 */
 
-/* This code based on the DAA opcode from FUSE, (c) Philip Kendall
+/* This alogrithm is based on info from
+   http://www.worldofspectrum.org/faq/reference/z80reference.htm
 */
 static void DAA (Z80 *cpu)
 {
     Z80Byte add=0;
-    Z80Byte carry=CARRY;
+    Z80Byte carry=0;
+    Z80Byte nf=cpu->AF.b[LO]&N_Z80;
+    Z80Byte acc=cpu->AF.b[HI];
 
-    if ((IS_H) || ((cpu->AF.b[HI] & 0x0f)>9)) add=6;
-
-    if (carry || (cpu->AF.b[HI] > 0x9f)) add|=0x60;
-
-    if (cpu->AF.b[HI] > 0x99 ) carry=1;
-
-    if (IS_N)
+    if (acc>0x99 || IS_C)
     {
-	SUB8(add);
+	add|=0x60;
+	carry=C_Z80;
+    }
+
+    if ((acc&0xf)>0x9 || IS_H)
+    {
+    	add|=0x06;
+    }
+
+    if (nf)
+    {
+    	cpu->AF.b[HI]-=add;
     }
     else
     {
-	if ((cpu->AF.b[HI]>0x90) && ((cpu->AF.b[HI] & 0x0f)>9)) add|=0x60;
-	ADD8(add);
+    	cpu->AF.b[HI]+=add;
     }
 
-    cpu->AF.b[LO] = (cpu->AF.b[LO] & ~(C_Z80|P_Z80))
-    			| carry | Ptable[cpu->AF.b[HI]];
+    cpu->AF.b[LO]=PSZtable[cpu->AF.b[HI]]
+		    | carry
+		    | nf
+		    | ((acc^cpu->AF.b[HI])&H_Z80)
+		    | (cpu->AF.b[HI]&(B3_Z80|B5_Z80));
 }
-
 
 /* ---------------------------------------- HANDLERS FOR ED OPCODES
 */
@@ -1534,7 +1540,7 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 	case 0xb1:	/* CPIR */
 	    TSTATE(16);
 	    CPI;
-	    if (cpu->BC.w)
+	    if (cpu->BC.w && !IS_Z)
 	    {
 	    	TSTATE(5);
 		cpu->PC-=2;
@@ -1574,7 +1580,7 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 	case 0xb9:	/* CPDR */
 	    TSTATE(16);
 	    CPD;
-	    if (cpu->BC.w)
+	    if (cpu->BC.w && !IS_Z)
 	    {
 	    	TSTATE(5);
 		cpu->PC-=2;
