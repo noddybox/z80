@@ -18,7 +18,7 @@
 # 
 # -------------------------------------------------------------------------
 # 
-# $Id: Makefile,v 1.14 2006-09-03 01:15:46 ianc Exp $
+# $Id: Makefile,v 1.15 2006-09-06 23:35:58 ianc Exp $
 # 
 
 #
@@ -131,7 +131,9 @@ z80.o: /usr/include/machine/_types.h /usr/include/string.h
 z80.o: /usr/include/strings.h z80.h z80_private.h
 z80_decode.o: /usr/include/stdlib.h /usr/include/sys/cdefs.h
 z80_decode.o: /usr/include/sys/_null.h /usr/include/sys/_types.h
-z80_decode.o: /usr/include/machine/_types.h z80.h z80_private.h
+z80_decode.o: /usr/include/machine/_types.h /usr/include/limits.h
+z80_decode.o: /usr/include/sys/limits.h /usr/include/machine/_limits.h
+z80_decode.o: /usr/include/sys/syslimits.h z80.h z80_private.h
 z80_dis.o: /usr/include/stdio.h /usr/include/sys/cdefs.h
 z80_dis.o: /usr/include/sys/_null.h /usr/include/sys/_types.h
 z80_dis.o: /usr/include/machine/_types.h /usr/include/string.h
@@ -484,7 +486,7 @@ main.o: /usr/X11R6/include/gtk-2.0/gtk/gtkvpaned.h
 main.o: /usr/X11R6/include/gtk-2.0/gtk/gtkvruler.h
 main.o: /usr/X11R6/include/gtk-2.0/gtk/gtkvscale.h
 main.o: /usr/X11R6/include/gtk-2.0/gtk/gtkvseparator.h interface.h support.h
-main.o: gtkutil.h
+main.o: gtkutil.h gemma.h z80.h
 support.o: /usr/include/sys/types.h /usr/include/sys/cdefs.h
 support.o: /usr/include/machine/endian.h /usr/include/sys/_types.h
 support.o: /usr/include/machine/_types.h /usr/include/sys/_pthreadtypes.h
@@ -1155,7 +1157,7 @@ callbacks.o: /usr/X11R6/include/gtk-2.0/gtk/gtkvpaned.h
 callbacks.o: /usr/X11R6/include/gtk-2.0/gtk/gtkvruler.h
 callbacks.o: /usr/X11R6/include/gtk-2.0/gtk/gtkvscale.h
 callbacks.o: /usr/X11R6/include/gtk-2.0/gtk/gtkvseparator.h callbacks.h
-callbacks.o: interface.h support.h gtkutil.h
+callbacks.o: interface.h support.h gtkutil.h gemma.h z80.h
 interface.o: /usr/include/sys/types.h /usr/include/sys/cdefs.h
 interface.o: /usr/include/machine/endian.h /usr/include/sys/_types.h
 interface.o: /usr/include/machine/_types.h /usr/include/sys/_pthreadtypes.h
@@ -1830,3 +1832,340 @@ gtkutil.o: /usr/X11R6/include/gtk-2.0/gtk/gtkvpaned.h
 gtkutil.o: /usr/X11R6/include/gtk-2.0/gtk/gtkvruler.h
 gtkutil.o: /usr/X11R6/include/gtk-2.0/gtk/gtkvscale.h
 gtkutil.o: /usr/X11R6/include/gtk-2.0/gtk/gtkvseparator.h
+gemma.o: /usr/include/stdlib.h /usr/include/sys/cdefs.h
+gemma.o: /usr/include/sys/_null.h /usr/include/sys/_types.h
+gemma.o: /usr/include/machine/_types.h /usr/include/stdio.h
+gemma.o: /usr/include/signal.h /usr/include/sys/signal.h
+gemma.o: /usr/include/sys/_sigset.h /usr/include/machine/signal.h
+gemma.o: /usr/include/machine/trap.h /usr/include/string.h
+gemma.o: /usr/include/strings.h /usr/include/ctype.h /usr/include/_ctype.h
+gemma.o: /usr/include/runetype.h gemma.h /usr/X11R6/include/gtk-2.0/gtk/gtk.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdk.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkcairo.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkcolor.h
+gemma.o: /usr/local/include/cairo/cairo.h
+gemma.o: /usr/local/include/cairo/cairo-features.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdktypes.h
+gemma.o: /usr/local/include/glib-2.0/glib.h
+gemma.o: /usr/local/include/glib-2.0/glib/galloca.h
+gemma.o: /usr/local/include/glib-2.0/glib/gtypes.h
+gemma.o: /usr/local/include/glib-2.0/glibconfig.h
+gemma.o: /usr/local/include/glib-2.0/glib/gmacros.h /usr/include/stddef.h
+gemma.o: /usr/include/limits.h /usr/include/sys/limits.h
+gemma.o: /usr/include/machine/_limits.h /usr/include/sys/syslimits.h
+gemma.o: /usr/include/float.h /usr/local/include/glib-2.0/glib/garray.h
+gemma.o: /usr/local/include/glib-2.0/glib/gasyncqueue.h
+gemma.o: /usr/local/include/glib-2.0/glib/gthread.h
+gemma.o: /usr/local/include/glib-2.0/glib/gerror.h
+gemma.o: /usr/local/include/glib-2.0/glib/gquark.h
+gemma.o: /usr/local/include/glib-2.0/glib/gatomic.h
+gemma.o: /usr/local/include/glib-2.0/glib/gbacktrace.h
+gemma.o: /usr/local/include/glib-2.0/glib/gcache.h
+gemma.o: /usr/local/include/glib-2.0/glib/glist.h
+gemma.o: /usr/local/include/glib-2.0/glib/gmem.h
+gemma.o: /usr/local/include/glib-2.0/glib/gslice.h
+gemma.o: /usr/local/include/glib-2.0/glib/gcompletion.h
+gemma.o: /usr/local/include/glib-2.0/glib/gconvert.h
+gemma.o: /usr/local/include/glib-2.0/glib/gdataset.h
+gemma.o: /usr/local/include/glib-2.0/glib/gdate.h /usr/include/time.h
+gemma.o: /usr/include/sys/timespec.h /usr/local/include/glib-2.0/glib/gdir.h
+gemma.o: /usr/local/include/glib-2.0/glib/gfileutils.h
+gemma.o: /usr/local/include/glib-2.0/glib/ghash.h
+gemma.o: /usr/local/include/glib-2.0/glib/ghook.h
+gemma.o: /usr/local/include/glib-2.0/glib/giochannel.h
+gemma.o: /usr/local/include/glib-2.0/glib/gmain.h
+gemma.o: /usr/local/include/glib-2.0/glib/gslist.h
+gemma.o: /usr/local/include/glib-2.0/glib/gstring.h
+gemma.o: /usr/local/include/glib-2.0/glib/gunicode.h
+gemma.o: /usr/local/include/glib-2.0/glib/gutils.h /usr/include/stdarg.h
+gemma.o: /usr/local/include/glib-2.0/glib/gkeyfile.h
+gemma.o: /usr/local/include/glib-2.0/glib/gmappedfile.h
+gemma.o: /usr/local/include/glib-2.0/glib/gmarkup.h
+gemma.o: /usr/local/include/glib-2.0/glib/gmessages.h
+gemma.o: /usr/local/include/glib-2.0/glib/gnode.h
+gemma.o: /usr/local/include/glib-2.0/glib/goption.h
+gemma.o: /usr/local/include/glib-2.0/glib/gpattern.h
+gemma.o: /usr/local/include/glib-2.0/glib/gprimes.h
+gemma.o: /usr/local/include/glib-2.0/glib/gqsort.h
+gemma.o: /usr/local/include/glib-2.0/glib/gqueue.h
+gemma.o: /usr/local/include/glib-2.0/glib/grand.h
+gemma.o: /usr/local/include/glib-2.0/glib/grel.h
+gemma.o: /usr/local/include/glib-2.0/glib/gscanner.h
+gemma.o: /usr/local/include/glib-2.0/glib/gshell.h
+gemma.o: /usr/local/include/glib-2.0/glib/gspawn.h
+gemma.o: /usr/local/include/glib-2.0/glib/gstrfuncs.h
+gemma.o: /usr/local/include/glib-2.0/glib/gthreadpool.h
+gemma.o: /usr/local/include/glib-2.0/glib/gtimer.h
+gemma.o: /usr/local/include/glib-2.0/glib/gtree.h
+gemma.o: /usr/X11R6/include/pango-1.0/pango/pango.h
+gemma.o: /usr/X11R6/include/pango-1.0/pango/pango-attributes.h
+gemma.o: /usr/X11R6/include/pango-1.0/pango/pango-font.h
+gemma.o: /usr/X11R6/include/pango-1.0/pango/pango-coverage.h
+gemma.o: /usr/X11R6/include/pango-1.0/pango/pango-types.h
+gemma.o: /usr/local/include/glib-2.0/glib-object.h
+gemma.o: /usr/local/include/glib-2.0/gobject/gboxed.h
+gemma.o: /usr/local/include/glib-2.0/gobject/gtype.h
+gemma.o: /usr/local/include/glib-2.0/gobject/genums.h
+gemma.o: /usr/local/include/glib-2.0/gobject/gobject.h
+gemma.o: /usr/local/include/glib-2.0/gobject/gvalue.h
+gemma.o: /usr/local/include/glib-2.0/gobject/gparam.h
+gemma.o: /usr/local/include/glib-2.0/gobject/gclosure.h
+gemma.o: /usr/local/include/glib-2.0/gobject/gsignal.h
+gemma.o: /usr/local/include/glib-2.0/gobject/gmarshal.h
+gemma.o: /usr/local/include/glib-2.0/gobject/gparamspecs.h
+gemma.o: /usr/local/include/glib-2.0/gobject/gsourceclosure.h
+gemma.o: /usr/local/include/glib-2.0/gobject/gtypemodule.h
+gemma.o: /usr/local/include/glib-2.0/gobject/gtypeplugin.h
+gemma.o: /usr/local/include/glib-2.0/gobject/gvaluearray.h
+gemma.o: /usr/local/include/glib-2.0/gobject/gvaluetypes.h
+gemma.o: /usr/X11R6/include/pango-1.0/pango/pango-break.h
+gemma.o: /usr/X11R6/include/pango-1.0/pango/pango-item.h
+gemma.o: /usr/X11R6/include/pango-1.0/pango/pango-context.h
+gemma.o: /usr/X11R6/include/pango-1.0/pango/pango-fontmap.h
+gemma.o: /usr/X11R6/include/pango-1.0/pango/pango-fontset.h
+gemma.o: /usr/X11R6/include/pango-1.0/pango/pango-engine.h
+gemma.o: /usr/X11R6/include/pango-1.0/pango/pango-glyph.h
+gemma.o: /usr/X11R6/include/pango-1.0/pango/pango-script.h
+gemma.o: /usr/X11R6/include/pango-1.0/pango/pango-enum-types.h
+gemma.o: /usr/X11R6/include/pango-1.0/pango/pango-layout.h
+gemma.o: /usr/X11R6/include/pango-1.0/pango/pango-glyph-item.h
+gemma.o: /usr/X11R6/include/pango-1.0/pango/pango-tabs.h
+gemma.o: /usr/X11R6/include/pango-1.0/pango/pango-renderer.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdkconfig.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkpixbuf.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkrgb.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk-pixbuf/gdk-pixbuf.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk-pixbuf/gdk-pixbuf-features.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk-pixbuf/gdk-pixbuf-core.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk-pixbuf/gdk-pixbuf-transform.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk-pixbuf/gdk-pixbuf-animation.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk-pixbuf/gdk-pixbuf-simple-anim.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk-pixbuf/gdk-pixbuf-io.h
+gemma.o: /usr/local/include/glib-2.0/gmodule.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk-pixbuf/gdk-pixbuf-loader.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk-pixbuf/gdk-pixbuf-enum-types.h
+gemma.o: /usr/X11R6/include/pango-1.0/pango/pangocairo.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkcursor.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkdisplay.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkevents.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkdnd.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkinput.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkdrawable.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkgc.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkenumtypes.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkfont.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkimage.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkkeys.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkdisplaymanager.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkpango.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkpixmap.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkproperty.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkregion.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkscreen.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkselection.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkspawn.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkvisual.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gdk/gdkwindow.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkaboutdialog.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkdialog.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkwindow.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkaccelgroup.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkenums.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkbin.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkcontainer.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkwidget.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkobject.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktypeutils.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktypebuiltins.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkdebug.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkadjustment.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkstyle.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtksettings.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkrc.h
+gemma.o: /usr/local/include/atk-1.0/atk/atkobject.h
+gemma.o: /usr/local/include/atk-1.0/atk/atkstate.h
+gemma.o: /usr/local/include/atk-1.0/atk/atkrelationtype.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkaccellabel.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtklabel.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkmisc.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkmenu.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkmenushell.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkaccelmap.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkaccessible.h
+gemma.o: /usr/local/include/atk-1.0/atk/atk.h
+gemma.o: /usr/local/include/atk-1.0/atk/atkaction.h
+gemma.o: /usr/local/include/atk-1.0/atk/atkcomponent.h
+gemma.o: /usr/local/include/atk-1.0/atk/atkutil.h
+gemma.o: /usr/local/include/atk-1.0/atk/atkdocument.h
+gemma.o: /usr/local/include/atk-1.0/atk/atkeditabletext.h
+gemma.o: /usr/local/include/atk-1.0/atk/atktext.h
+gemma.o: /usr/local/include/atk-1.0/atk/atkgobjectaccessible.h
+gemma.o: /usr/local/include/atk-1.0/atk/atkhyperlink.h
+gemma.o: /usr/local/include/atk-1.0/atk/atkhypertext.h
+gemma.o: /usr/local/include/atk-1.0/atk/atkimage.h
+gemma.o: /usr/local/include/atk-1.0/atk/atknoopobject.h
+gemma.o: /usr/local/include/atk-1.0/atk/atknoopobjectfactory.h
+gemma.o: /usr/local/include/atk-1.0/atk/atkobjectfactory.h
+gemma.o: /usr/local/include/atk-1.0/atk/atkregistry.h
+gemma.o: /usr/local/include/atk-1.0/atk/atkobjectfactory.h
+gemma.o: /usr/local/include/atk-1.0/atk/atkrelation.h
+gemma.o: /usr/local/include/atk-1.0/atk/atkrelationset.h
+gemma.o: /usr/local/include/atk-1.0/atk/atkselection.h
+gemma.o: /usr/local/include/atk-1.0/atk/atkstateset.h
+gemma.o: /usr/local/include/atk-1.0/atk/atkstreamablecontent.h
+gemma.o: /usr/local/include/atk-1.0/atk/atktable.h
+gemma.o: /usr/local/include/atk-1.0/atk/atkvalue.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkaction.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkactiongroup.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkitemfactory.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkalignment.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkarrow.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkaspectframe.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkframe.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkbbox.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkbox.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkbindings.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkbutton.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkimage.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkcalendar.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtksignal.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkmarshal.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkcelllayout.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkcellrenderer.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkcelleditable.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktreeviewcolumn.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktreemodel.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktreesortable.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkcellrenderercombo.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkcellrenderertext.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkcellrendererpixbuf.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkcellrendererprogress.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkcellrenderertoggle.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkcellview.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkcheckbutton.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktogglebutton.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkcheckmenuitem.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkmenuitem.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkitem.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkclipboard.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkselection.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkclist.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkhscrollbar.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkscrollbar.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkrange.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkvscrollbar.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkcolorbutton.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkcolorsel.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkvbox.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkcolorseldialog.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkcombo.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkhbox.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkcombobox.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktreeview.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkdnd.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkcomboboxentry.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkctree.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkcurve.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkdrawingarea.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkeditable.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkentry.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkimcontext.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkentrycompletion.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkliststore.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktreemodelfilter.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkeventbox.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkexpander.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkfilesel.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkfixed.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkfilechooserbutton.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkfilechooser.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkfilefilter.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkfilechooserdialog.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkfilechooser.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkfilechooserwidget.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkfontbutton.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkfontsel.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkgamma.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkgc.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkhandlebox.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkhbbox.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkhpaned.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkpaned.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkhruler.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkruler.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkhscale.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkscale.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkhseparator.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkseparator.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkiconfactory.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkicontheme.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkiconview.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkimagemenuitem.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkimcontextsimple.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkimmulticontext.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkinputdialog.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkinvisible.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtklayout.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtklist.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtklistitem.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkmain.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkmenubar.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkmenutoolbutton.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkmenu.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktoolbutton.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktoolitem.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktooltips.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkmessagedialog.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkmodules.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtknotebook.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkoldeditable.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkoptionmenu.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkpixmap.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkplug.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtksocket.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkpreview.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkprogress.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkprogressbar.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkradioaction.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktoggleaction.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkradiobutton.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkradiomenuitem.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkradiotoolbutton.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktoggletoolbutton.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktoolbutton.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkscrolledwindow.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkviewport.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkseparatormenuitem.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkseparatortoolitem.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtksizegroup.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkspinbutton.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkstatusbar.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkstock.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktable.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktearoffmenuitem.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktext.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktextbuffer.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktexttagtable.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktexttag.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktextiter.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktextchild.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktextmark.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktextview.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktipsquery.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktoggletoolbutton.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktoolbar.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktoolitem.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktree.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktreednd.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktreeitem.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktreemodelsort.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktreeselection.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtktreestore.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkuimanager.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkvbbox.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkversion.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkvpaned.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkvruler.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkvscale.h
+gemma.o: /usr/X11R6/include/gtk-2.0/gtk/gtkvseparator.h z80.h expr.h
+gemma.o: gtkutil.h support.h
