@@ -115,7 +115,8 @@ struct Z80
 								\
 			for(f=0;f<MAX_PER_CALLBACK;f++)		\
 			    if (cpu->callback[r][f])		\
-				cpu->callback[r][f](cpu,d);	\
+				cpu->last_cb &=			\
+				    cpu->callback[r][f](cpu,d);	\
 			} while(0)
 
 /* Flag register
