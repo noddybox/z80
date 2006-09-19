@@ -141,7 +141,7 @@ Z80     *Z80Init(Z80ReadMemory read_memory,
 #ifndef ENABLE_ARRAY_MEMORY
 	cpu->mread=read_memory;
 	cpu->mwrite=write_memory;
-	cpu->disread=read_disassem;
+	cpu->disread=read_for_disassem;
 #endif
 	cpu->pread=read_port;
 	cpu->pwrite=write_port;
