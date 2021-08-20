@@ -1,5 +1,5 @@
 i emucpm.hex
-i zexall.hex
-D zexall.lbl
+l zexall.com 0x100
+#D zexall.lbl
 s
 r 0x100
