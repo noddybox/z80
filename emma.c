@@ -212,7 +212,7 @@ static void DisplayState(void)
     pc=z80->PC;
 
     Log("A=%2.2x  F=%s  ",
-		z80->AF.b[Z80_HI_WORD],FlagString(z80->AF.b[Z80_LO_WORD]));
+		z80->AF.b.hi,FlagString(z80->AF.b.lo));
     Log("BC=%4.4x  DE=%4.4x  HL=%4.4x  ",z80->BC.w,z80->DE.w,z80->HL.w);
     Log("IX=%4.4x  IY=%4.4x  SP=%4.4x\n",z80->IX.w,z80->IY.w,z80->SP);
     Log("I=%2.2x  IM=%2.2x  R=%2.2x  ",z80->I,z80->IM,z80->R);

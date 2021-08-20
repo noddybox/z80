@@ -2,11 +2,11 @@
 
     z80 - Z80 emulation
 
-    Copyright (C) 2006  Ian Cowburn <ianc@noddybox.co.uk>
+    Copyright (C) 2021  Ian Cowburn <ianc@noddybox.co.uk>
 
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
-    the Free Software Foundation; either version 2 of the License, or
+    the Free Software Foundation; either version 3 of the License, or
     (at your option) any later version.
 
     This program is distributed in the hope that it will be useful,
@@ -15,8 +15,7 @@
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with this program; if not, write to the Free Software
-    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+    along with this program; if not, see <http://www.gnu.org/licenses/>
 
     -------------------------------------------------------------------------
 
@@ -37,6 +36,11 @@
 */
 #define ENABLE_DISASSEM
 
+/* Pick one of these as appropriate for your real CPU
+#define Z80_BIG_ENDIAN
+*/
+#define Z80_LITTLE_ENDIAN
+
 
 /* Define this to enable the array-based memory model.  In this mode
    an externally visible Z80Byte array called Z80_MEMORY must be
@@ -45,8 +49,8 @@
 
    In this mode the signature of Z80Init changes so that the memory functions
    are not passed.  ALL processor instances share the same memory.
-#define ENABLE_ARRAY_MEMORY
 */
+#define ENABLE_ARRAY_MEMORY
 
 #ifdef ENABLE_ARRAY_MEMORY
 #define RAMBOT 0x0000
