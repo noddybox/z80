@@ -30,7 +30,7 @@
 # Simply comment out if not, and replace as needed.
 # Other CFLAGS lines *are* required.
 #
-CFLAGS	=	-g -w -Wsequence-point -O2 -finline-functions
+CFLAGS	=	-g -w -Wsequence-point -O2 -finline-functions -I/usr/local/include
 
 # Decide on what to build.  Options are:
 #	emma	- Simple 'breadboard' computer.
@@ -41,7 +41,7 @@ TARGETS =	emma test
 # Remove the following to disable the use of readline in EMMA
 #
 CFLAGS	+=	-DENABLE_READLINE
-LIBS	+=	-lreadline
+LIBS	+=	-L/usr/local/lib -lreadline
 
 
 #
