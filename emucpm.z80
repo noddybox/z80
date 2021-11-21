@@ -1,6 +1,9 @@
 ;
 ; Quick hack to emulate some CPM bdos calls (well, enough to make it work)
 ;
+        option  output-file, emucpm.hex
+        option  output-format, hex
+
 	org	0
 	halt
 
