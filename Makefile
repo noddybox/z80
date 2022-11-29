@@ -49,17 +49,6 @@ LIBS	+=	-L/usr/local/lib -lreadline
 # ===================
 #
 
-
-SOURCE	=	z80.c \
-		z80_decode.c \
-		z80_dis.c \
-		expr.c \
-		emma.c \
-		main.c \
-		support.c \
-		callbacks.c \
-		interface.c
-
 BASE_O	=	z80.o \
 		z80_decode.o \
 		z80_dis.o \
