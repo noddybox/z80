@@ -443,14 +443,14 @@ do { \
     cpu->AF.b.lo&=C_Z80; \
     if ((REG)&(1<<B)) \
     { \
-	if (B==7) cpu->AF.b.lo|=S_Z80; \
-        cpu->AF.b.lo|=(REG & (B3_Z80|B5_Z80)); \
+	cpu->AF.b.lo|=S_Z80&REG; \
     } \
     else \
     { \
-	cpu->AF.b.lo|=Z_Z80; \
-	cpu->AF.b.lo|=P_Z80; \
+	cpu->AF.b.lo|=Z_Z80|P_Z80; \
     } \
+    cpu->AF.b.lo|=H_Z80; \
+    SETHIDDEN(REG); \
 } while(0)
 
 #define BIT_MEMPTR(REG,B) \
@@ -458,14 +458,14 @@ do { \
     cpu->AF.b.lo&=C_Z80; \
     if ((REG)&(1<<B)) \
     { \
-	if (B==7) cpu->AF.b.lo|=S_Z80; \
-        cpu->AF.b.lo|=(PRIV->memptr.b.hi & (B3_Z80|B5_Z80)); \
+	cpu->AF.b.lo|=S_Z80&REG; \
     } \
     else \
     { \
-	cpu->AF.b.lo|=Z_Z80; \
-	cpu->AF.b.lo|=P_Z80; \
+	cpu->AF.b.lo|=Z_Z80|P_Z80; \
     } \
+    cpu->AF.b.lo|=H_Z80; \
+    SETHIDDEN(PRIV->memptr.b.hi); \
 } while(0)
 
 #define BIT_SET(REG,B) (REG)|=(1<<B)
