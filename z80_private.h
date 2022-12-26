@@ -246,11 +246,7 @@ static inline Z80Word PEEKW(Z80Word addr)
                                     PRIV->memptr.w=cpu->PC;     \
 				} while(0)
 
-#define NOCALL			do                                      \
-                                {                                       \
-                                    PRIV->memptr.w=PEEKW(cpu->PC);      \
-                                    cpu->PC+=2;                         \
-                                } while(0)
+#define NOCALL			cpu->PC+=2
 
 #define JP			do                              \
                                 {                               \
@@ -266,13 +262,7 @@ static inline Z80Word PEEKW(Z80Word addr)
                                     PRIV->memptr.w=cpu->PC;                \
                                 } while(0)
 
-#define NOJR			do                                       \
-                                {                                        \
-                                    Z80Word addr=cpu->PC+                \
-                                           (Z80Relative)PEEK(cpu->PC)+1; \
-                                    PRIV->memptr.w=addr;                 \
-                                    cpu->PC++;                           \
-                                } while(0)
+#define NOJR			cpu->PC++
 
 #define OUT(P,V)		do				\
 				{				\

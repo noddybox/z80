@@ -1,7 +1,6 @@
 i emucpm.hex
 l zexdoc.com 0x100
 #D zexdoc.lbl
-s
 r 0x100
 #p 0x100
 #n

@@ -53,7 +53,7 @@ Z80Byte			Z80_MEMORY[0x10000];
 static sig_atomic_t	stop=FALSE;
 static int		quit=FALSE;
 
-static int		quiet_run=FALSE;
+static int		quiet_run=TRUE;
 static int		single_step=FALSE;
 static int		mem_trace=FALSE;
 

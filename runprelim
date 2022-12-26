@@ -1,4 +1,3 @@
 i emucpm.hex
 l prelim.com 0x100
-s
 r 0x100
