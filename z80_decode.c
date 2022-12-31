@@ -524,6 +524,7 @@ do { \
     { \
 	TSTATE(11); \
 	POP(cpu->PC); \
+        PRIV->memptr.w=cpu->PC; \
     } \
     else \
     { \
@@ -536,7 +537,7 @@ do { \
     TSTATE(11); \
     PUSH(cpu->PC); \
     cpu->PC=ADDR; \
-    cpu->priv->memptr.w=ADDR
+    PRIV->memptr.w=ADDR
 
 /* ---------------------------------------- BLOCK OPERATIONS
 */
