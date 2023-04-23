@@ -49,8 +49,8 @@
 
    In this mode the signature of Z80Init changes so that the memory functions
    are not passed.  ALL processor instances share the same memory.
-*/
 #define ENABLE_ARRAY_MEMORY
+*/
 
 #ifdef ENABLE_ARRAY_MEMORY
 #define RAMBOT 0x0000
