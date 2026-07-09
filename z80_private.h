@@ -161,6 +161,9 @@ static inline Z80Word PEEKW(Z80Word addr)
 
 #else
 
+Z80Word FPEEKW(Z80 *cpu, Z80Word addr);
+void FPOKEW(Z80 *cpu, Z80Word addr, Z80Word val);
+
 #define PEEK(addr)		(PRIV->mread(cpu,addr))
 #define PEEKW(addr)		FPEEKW(cpu,addr)
 
