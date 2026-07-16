@@ -46,9 +46,10 @@ static void InitTables()
     Z80_InitialiseInternals();
 }
 
-static void Z80_CheckInterrupt(Z80 *cpu)
+static int Z80_CheckInterrupt(Z80 *cpu)
 {
     Z80Word vector;
+    int raise = PRIV->raise;
 
     /* Check interrupts
     */
@@ -90,7 +91,7 @@ static void Z80_CheckInterrupt(Z80 *cpu)
 		case 0:
 		    INC_R;
 		    Z80_Decode(cpu,PRIV->devbyte);
-		    return;
+		    return TRUE;
 		    break;
 
 		case 1:
@@ -110,6 +111,8 @@ static void Z80_CheckInterrupt(Z80 *cpu)
 
 	PRIV->raise=FALSE;
     }
+
+    return raise;
 }
 
 
@@ -284,15 +287,16 @@ int Z80SingleStep(Z80 *cpu)
     PRIV->last_cb=TRUE;
     PRIV->shift=0;
 
-    Z80_CheckInterrupt(cpu);
+    if (!Z80_CheckInterrupt(cpu))
+    {
+	INC_R;
+
+	opcode=FETCH_BYTE;
+
+	Z80_Decode(cpu,opcode);
+    }
 
     CALLBACK(eZ80_Instruction,PRIV->cycle);
-
-    INC_R;
-
-    opcode=FETCH_BYTE;
-
-    Z80_Decode(cpu,opcode);
 
     return PRIV->last_cb;
 }
