@@ -2,11 +2,11 @@
 
     z80 - Z80 Emulator
 
-    Copyright (C) 2021  Ian Cowburn <ianc@noddybox.co.uk>
+    Copyright (C) 2006  Ian Cowburn <deathstation9000@gmail.com>
 
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
-    the Free Software Foundation; either version 3 of the License, or
+    the Free Software Foundation; either version 2 of the License, or
     (at your option) any later version.
 
     This program is distributed in the hope that it will be useful,
@@ -15,7 +15,8 @@
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with this program; if not, see <http://www.gnu.org/licenses/>
+    along with this program; if not, write to the Free Software
+    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
     -------------------------------------------------------------------------
 
@@ -36,6 +37,10 @@ static Z80Byte		Ptable[512];
 static Z80Byte		Stable[512];
 static Z80Byte		Ztable[512];
 
+
+static int HI;
+static int LO;
+
 /* ---------------------------------------- MISC FUNCTIONS
 */
 void Z80_InitialiseInternals(void)
@@ -47,7 +52,17 @@ void Z80_InitialiseInternals(void)
     */
     r.w=0x1234;
 
-    if (r.b.hi != 0x12 || r.b.lo != 0x34)
+    if (r.b[0] == 0x12)
+    {
+    	HI=0;
+	LO=1;
+    }
+    else if (r.b[1] == 0x12)
+    {
+    	HI=1;
+	LO=0;
+    }
+    else
     {
     	exit(1);
     }
@@ -101,7 +116,6 @@ void Z80_InitialiseInternals(void)
     }
 }
 
-#ifndef ENABLE_ARRAY_MEMORY
 Z80Word FPEEKW(Z80 *cpu, Z80Word addr)
 {
     return (PEEK(addr) | (Z80Word)PEEK(addr+1)<<8);
@@ -110,10 +124,9 @@ Z80Word FPEEKW(Z80 *cpu, Z80Word addr)
 
 void FPOKEW(Z80 *cpu, Z80Word addr, Z80Word val)
 {
-    PRIV->mwrite(cpu,addr,val);
-    PRIV->mwrite(cpu,addr+1,val>>8);
+    cpu->mwrite(cpu,addr,val);
+    cpu->mwrite(cpu,addr+1,val>>8);
 }
-#endif
 
 
 /* ---------------------------------------- GENERAL MACROS
@@ -133,12 +146,12 @@ do { \
 do { \
     Z80Byte VAL=ONCE; \
     unsigned w; \
-    w=cpu->AF.b.hi+(unsigned)VAL; \
-    cpu->AF.b.lo=SZtable[w]; \
-    if ((cpu->AF.b.hi^w^VAL)&H_Z80) cpu->AF.b.lo|=H_Z80; \
-    if ((VAL^cpu->AF.b.hi^0x80)&(VAL^w)&0x80) cpu->AF.b.lo|=P_Z80; \
+    w=cpu->AF.b[HI]+(unsigned)VAL; \
+    cpu->AF.b[LO]=SZtable[w]; \
+    if ((cpu->AF.b[HI]^w^VAL)&H_Z80) cpu->AF.b[LO]|=H_Z80; \
+    if ((VAL^cpu->AF.b[HI]^0x80)&(VAL^w)&0x80) cpu->AF.b[LO]|=P_Z80; \
     SETHIDDEN(w); \
-    cpu->AF.b.hi=w; \
+    cpu->AF.b[HI]=w; \
 } while(0)
 
 
@@ -146,12 +159,12 @@ do { \
 do { \
     Z80Byte VAL=ONCE; \
     unsigned w; \
-    w=(cpu->AF.b.hi+(unsigned)VAL+CARRY)&0x1ff; \
-    cpu->AF.b.lo=SZtable[w]; \
-    if ((cpu->AF.b.hi^w^VAL)&H_Z80) cpu->AF.b.lo|=H_Z80; \
-    if ((VAL^cpu->AF.b.hi^0x80)&(VAL^w)&0x80) cpu->AF.b.lo|=P_Z80; \
+    w=(cpu->AF.b[HI]+(unsigned)VAL+CARRY)&0x1ff; \
+    cpu->AF.b[LO]=SZtable[w]; \
+    if ((cpu->AF.b[HI]^w^VAL)&H_Z80) cpu->AF.b[LO]|=H_Z80; \
+    if ((VAL^cpu->AF.b[HI]^0x80)&(VAL^w)&0x80) cpu->AF.b[LO]|=P_Z80; \
     SETHIDDEN(w); \
-    cpu->AF.b.hi=w; \
+    cpu->AF.b[HI]=w; \
 } while(0)
 
 
@@ -159,12 +172,12 @@ do { \
 do { \
     Z80Byte VAL=ONCE; \
     unsigned w; \
-    w=(cpu->AF.b.hi-(unsigned)VAL)&0x1ff; \
-    cpu->AF.b.lo=SZtable[w]|N_Z80; \
-    if ((cpu->AF.b.hi^w^VAL)&H_Z80) cpu->AF.b.lo|=H_Z80; \
-    if ((VAL^cpu->AF.b.hi)&(cpu->AF.b.hi^w)&0x80) cpu->AF.b.lo|=P_Z80; \
+    w=(cpu->AF.b[HI]-(unsigned)VAL)&0x1ff; \
+    cpu->AF.b[LO]=SZtable[w]|N_Z80; \
+    if ((cpu->AF.b[HI]^w^VAL)&H_Z80) cpu->AF.b[LO]|=H_Z80; \
+    if ((VAL^cpu->AF.b[HI])&(cpu->AF.b[HI]^w)&0x80) cpu->AF.b[LO]|=P_Z80; \
     SETHIDDEN(w); \
-    cpu->AF.b.hi=w; \
+    cpu->AF.b[HI]=w; \
 } while(0)
 
 
@@ -172,10 +185,10 @@ do { \
 do { \
     Z80Byte VAL=ONCE; \
     unsigned w; \
-    w=(cpu->AF.b.hi-(unsigned)VAL)&0x1ff; \
-    cpu->AF.b.lo=SZtable[w]|N_Z80; \
-    if ((cpu->AF.b.hi^w^VAL)&H_Z80) cpu->AF.b.lo|=H_Z80; \
-    if ((VAL^cpu->AF.b.hi)&(cpu->AF.b.hi^w)&0x80) cpu->AF.b.lo|=P_Z80; \
+    w=(cpu->AF.b[HI]-(unsigned)VAL)&0x1ff; \
+    cpu->AF.b[LO]=SZtable[w]|N_Z80; \
+    if ((cpu->AF.b[HI]^w^VAL)&H_Z80) cpu->AF.b[LO]|=H_Z80; \
+    if ((VAL^cpu->AF.b[HI])&(cpu->AF.b[HI]^w)&0x80) cpu->AF.b[LO]|=P_Z80; \
     SETHIDDEN(VAL); \
 } while(0)
 
@@ -184,12 +197,12 @@ do { \
 do { \
     Z80Byte VAL=ONCE; \
     unsigned w; \
-    w=(cpu->AF.b.hi-(unsigned)VAL-CARRY)&0x1ff; \
-    cpu->AF.b.lo=SZtable[w]|N_Z80; \
-    if ((cpu->AF.b.hi^w^VAL)&H_Z80) cpu->AF.b.lo|=H_Z80; \
-    if ((VAL^cpu->AF.b.hi)&(cpu->AF.b.hi^w)&0x80) cpu->AF.b.lo|=P_Z80; \
+    w=(cpu->AF.b[HI]-(unsigned)VAL-CARRY)&0x1ff; \
+    cpu->AF.b[LO]=SZtable[w]|N_Z80; \
+    if ((cpu->AF.b[HI]^w^VAL)&H_Z80) cpu->AF.b[LO]|=H_Z80; \
+    if ((VAL^cpu->AF.b[HI])&(cpu->AF.b[HI]^w)&0x80) cpu->AF.b[LO]|=P_Z80; \
     SETHIDDEN(w); \
-    cpu->AF.b.hi=w; \
+    cpu->AF.b[HI]=w; \
 } while(0)
 
 
@@ -197,11 +210,10 @@ do { \
 do { \
     Z80Word VAL=ONCE; \
     Z80Val w; \
-    cpu->priv->memptr.w=REG+1; \
     w=(REG)+(Z80Val)VAL; \
-    cpu->AF.b.lo&=(S_Z80|Z_Z80|V_Z80); \
-    if (w>0xffff) cpu->AF.b.lo|=C_Z80; \
-    if (((REG)^w^VAL)&0x1000) cpu->AF.b.lo|=H_Z80; \
+    cpu->AF.b[LO]&=(S_Z80|Z_Z80|V_Z80); \
+    if (w>0xffff) cpu->AF.b[LO]|=C_Z80; \
+    if (((REG)^w^VAL)&0x1000) cpu->AF.b[LO]|=H_Z80; \
     SETHIDDEN(w>>8); \
     (REG)=w; \
 } while(0) 
@@ -211,14 +223,13 @@ do { \
 do { \
     Z80Word VAL=ONCE; \
     Z80Val w; \
-    cpu->priv->memptr.w=REG+1; \
     w=(REG)+(Z80Val)VAL+CARRY; \
-    cpu->AF.b.lo=0; \
-    if ((w&0xffff)==0) cpu->AF.b.lo=Z_Z80; \
-    if (w&0x8000) cpu->AF.b.lo|=S_Z80; \
-    if (w>0xffff) cpu->AF.b.lo|=C_Z80; \
-    if ((VAL^(REG)^0x8000)&((REG)^w)&0x8000) cpu->AF.b.lo|=P_Z80; \
-    if (((REG)^w^VAL)&0x1000) cpu->AF.b.lo|=H_Z80; \
+    cpu->AF.b[LO]=0; \
+    if ((w&0xffff)==0) cpu->AF.b[LO]=Z_Z80; \
+    if (w&0x8000) cpu->AF.b[LO]|=S_Z80; \
+    if (w>0xffff) cpu->AF.b[LO]|=C_Z80; \
+    if ((VAL^(REG)^0x8000)&((REG)^w)&0x8000) cpu->AF.b[LO]|=P_Z80; \
+    if (((REG)^w^VAL)&0x1000) cpu->AF.b[LO]|=H_Z80; \
     SETHIDDEN(w>>8); \
     (REG)=w; \
 } while(0) 
@@ -228,14 +239,13 @@ do { \
 do { \
     Z80Word VAL=ONCE; \
     Z80Val w; \
-    cpu->priv->memptr.w=REG+1; \
     w=(REG)-(Z80Val)VAL-CARRY; \
-    cpu->AF.b.lo=N_Z80; \
-    if (w&0x8000) cpu->AF.b.lo|=S_Z80; \
-    if ((w&0xffff)==0) cpu->AF.b.lo|=Z_Z80; \
-    if (w>0xffff) cpu->AF.b.lo|=C_Z80; \
-    if ((VAL^(REG))&((REG)^w)&0x8000) cpu->AF.b.lo|=P_Z80; \
-    if (((REG)^w^VAL)&0x1000) cpu->AF.b.lo|=H_Z80; \
+    cpu->AF.b[LO]=N_Z80; \
+    if (w&0x8000) cpu->AF.b[LO]|=S_Z80; \
+    if ((w&0xffff)==0) cpu->AF.b[LO]|=Z_Z80; \
+    if (w>0xffff) cpu->AF.b[LO]|=C_Z80; \
+    if ((VAL^(REG))&((REG)^w)&0x8000) cpu->AF.b[LO]|=P_Z80; \
+    if (((REG)^w^VAL)&0x1000) cpu->AF.b[LO]|=H_Z80; \
     SETHIDDEN(w>>8); \
     (REG)=w; \
 } while(0)
@@ -244,54 +254,53 @@ do { \
 #define INC8(REG) \
 do { \
     (REG)++; \
-    cpu->AF.b.lo=CARRY|SZtable[(REG)]|((REG)&(B3_Z80|B5_Z80)); \
-    if ((REG)==0x80) cpu->AF.b.lo|=P_Z80; \
-    if (((REG)&0x0f)==0) cpu->AF.b.lo|=H_Z80; \
+    cpu->AF.b[LO]=CARRY|SZtable[(REG)]; \
+    if ((REG)==0x80) cpu->AF.b[LO]|=P_Z80; \
+    if (((REG)&0x0f)==0) cpu->AF.b[LO]|=H_Z80; \
 } while(0) 
 
 
 #define DEC8(REG) \
 do { \
     (REG)--; \
-    cpu->AF.b.lo=N_Z80|CARRY|((REG)&(B3_Z80|B5_Z80)); \
-    if ((REG)==0x7f) cpu->AF.b.lo|=P_Z80; \
-    if (((REG)&0x0f)==0x0f) cpu->AF.b.lo|=H_Z80; \
-    cpu->AF.b.lo|=SZtable[(REG)]; \
+    cpu->AF.b[LO]=N_Z80|CARRY; \
+    if ((REG)==0x7f) cpu->AF.b[LO]|=P_Z80; \
+    if (((REG)&0x0f)==0x0f) cpu->AF.b[LO]|=H_Z80; \
+    cpu->AF.b[LO]|=SZtable[(REG)]; \
 } while(0)
 
 
 #define OP_ON_MEM(OP,addr) \
 do { \
-    Z80Byte memop=PEEK(addr); \
+    Z80Byte memop=cpu->mread(cpu,addr); \
     OP(memop); \
-    POKE(addr,memop); \
+    cpu->mwrite(cpu,addr,memop); \
 } while(0)
 
 
 #define OP_ON_MEM_WITH_ARG(OP,addr,arg) \
 do { \
-    Z80Byte memop=PEEK(addr); \
-    PRIV->memptr.w=addr; \
+    Z80Byte memop=cpu->mread(cpu,addr); \
     OP(memop,arg); \
-    POKE(addr,memop); \
+    cpu->mwrite(cpu,addr,memop); \
 } while(0)
 
 
 #define OP_ON_MEM_WITH_COPY(OP,addr,copy) \
 do { \
-    Z80Byte memop=PEEK(addr); \
+    Z80Byte memop=cpu->mread(cpu,addr); \
     OP(memop); \
     copy=memop; \
-    POKE(addr,memop); \
+    cpu->mwrite(cpu,addr,memop); \
 } while(0)
 
 
 #define OP_ON_MEM_WITH_ARG_AND_COPY(OP,addr,arg,copy) \
 do { \
-    Z80Byte memop=PEEK(addr); \
+    Z80Byte memop=cpu->mread(cpu,addr); \
     OP(memop,arg); \
     copy=memop; \
-    POKE(addr,memop); \
+    cpu->mwrite(cpu,addr,memop); \
 } while(0)
 
 
@@ -299,9 +308,9 @@ do { \
 */
 #define RRCA \
 do { \
-    cpu->AF.b.lo=(cpu->AF.b.lo&(S_Z80|Z_Z80|P_Z80))|(cpu->AF.b.hi&C_Z80); \
-    cpu->AF.b.hi=(cpu->AF.b.hi>>1)|(cpu->AF.b.hi<<7); \
-    SETHIDDEN(cpu->AF.b.hi); \
+    cpu->AF.b[LO]=(cpu->AF.b[LO]&(S_Z80|Z_Z80|P_Z80))|(cpu->AF.b[HI]&C_Z80); \
+    cpu->AF.b[HI]=(cpu->AF.b[HI]>>1)|(cpu->AF.b[HI]<<7); \
+    SETHIDDEN(cpu->AF.b[HI]); \
 } while(0)
 
 
@@ -309,9 +318,9 @@ do { \
 do { \
     Z80Byte c; \
     c=CARRY; \
-    cpu->AF.b.lo=(cpu->AF.b.lo&(S_Z80|Z_Z80|P_Z80))|(cpu->AF.b.hi&C_Z80); \
-    cpu->AF.b.hi=(cpu->AF.b.hi>>1)|(c<<7); \
-    SETHIDDEN(cpu->AF.b.hi); \
+    cpu->AF.b[LO]=(cpu->AF.b[LO]&(S_Z80|Z_Z80|P_Z80))|(cpu->AF.b[HI]&C_Z80); \
+    cpu->AF.b[HI]=(cpu->AF.b[HI]>>1)|(c<<7); \
+    SETHIDDEN(cpu->AF.b[HI]); \
 } while(0)
 
 
@@ -320,7 +329,7 @@ do { \
     Z80Byte c; \
     c=(REG)&C_Z80; \
     (REG)=((REG)>>1)|((REG)<<7); \
-    cpu->AF.b.lo=PSZtable[(REG)]|c; \
+    cpu->AF.b[LO]=PSZtable[(REG)]|c; \
     SETHIDDEN(REG); \
 } while(0) 
 
@@ -330,16 +339,16 @@ do { \
     Z80Byte c; \
     c=(REG)&C_Z80; \
     (REG)=((REG)>>1)|(CARRY<<7); \
-    cpu->AF.b.lo=PSZtable[(REG)]|c; \
+    cpu->AF.b[LO]=PSZtable[(REG)]|c; \
     SETHIDDEN(REG); \
 } while(0)
 
 
 #define RLCA \
 do { \
-    cpu->AF.b.lo=(cpu->AF.b.lo&(S_Z80|Z_Z80|P_Z80))|(cpu->AF.b.hi>>7); \
-    cpu->AF.b.hi=(cpu->AF.b.hi<<1)|(cpu->AF.b.hi>>7); \
-    SETHIDDEN(cpu->AF.b.hi); \
+    cpu->AF.b[LO]=(cpu->AF.b[LO]&(S_Z80|Z_Z80|P_Z80))|(cpu->AF.b[HI]>>7); \
+    cpu->AF.b[HI]=(cpu->AF.b[HI]<<1)|(cpu->AF.b[HI]>>7); \
+    SETHIDDEN(cpu->AF.b[HI]); \
 } while(0)
 
 
@@ -347,9 +356,9 @@ do { \
 do { \
     Z80Byte c; \
     c=CARRY; \
-    cpu->AF.b.lo=(cpu->AF.b.lo&(S_Z80|Z_Z80|P_Z80))|(cpu->AF.b.hi>>7); \
-    cpu->AF.b.hi=(cpu->AF.b.hi<<1)|c; \
-    SETHIDDEN(cpu->AF.b.hi); \
+    cpu->AF.b[LO]=(cpu->AF.b[LO]&(S_Z80|Z_Z80|P_Z80))|(cpu->AF.b[HI]>>7); \
+    cpu->AF.b[HI]=(cpu->AF.b[HI]<<1)|c; \
+    SETHIDDEN(cpu->AF.b[HI]); \
 } while(0)
 
 
@@ -358,7 +367,7 @@ do { \
     Z80Byte c; \
     c=(REG)>>7; \
     (REG)=((REG)<<1)|c; \
-    cpu->AF.b.lo=PSZtable[(REG)]|c; \
+    cpu->AF.b[LO]=PSZtable[(REG)]|c; \
     SETHIDDEN(REG); \
 } while(0)
 
@@ -368,7 +377,7 @@ do { \
     Z80Byte c; \
     c=(REG)>>7; \
     (REG)=((REG)<<1)|CARRY; \
-    cpu->AF.b.lo=PSZtable[(REG)]|c; \
+    cpu->AF.b[LO]=PSZtable[(REG)]|c; \
     SETHIDDEN(REG); \
 } while(0)
 
@@ -378,7 +387,7 @@ do { \
     Z80Byte c; \
     c=(REG)&C_Z80; \
     (REG)>>=1; \
-    cpu->AF.b.lo=PSZtable[(REG)]|c; \
+    cpu->AF.b[LO]=PSZtable[(REG)]|c; \
     SETHIDDEN(REG); \
 } while(0)
 
@@ -388,7 +397,7 @@ do { \
     Z80Byte c; \
     c=(REG)&C_Z80; \
     (REG)=((REG)>>1)|((REG)&0x80); \
-    cpu->AF.b.lo=PSZtable[(REG)]|c; \
+    cpu->AF.b[LO]=PSZtable[(REG)]|c; \
     SETHIDDEN(REG); \
 } while(0)
 
@@ -398,7 +407,7 @@ do { \
     Z80Byte c; \
     c=(REG)>>7; \
     (REG)=((REG)<<1)|1; \
-    cpu->AF.b.lo=PSZtable[(REG)]|c; \
+    cpu->AF.b[LO]=PSZtable[(REG)]|c; \
     SETHIDDEN(REG); \
 } while(0)
 
@@ -408,7 +417,7 @@ do { \
     Z80Byte c; \
     c=(REG)>>7; \
     (REG)=(REG)<<1; \
-    cpu->AF.b.lo=PSZtable[(REG)]|c; \
+    cpu->AF.b[LO]=PSZtable[(REG)]|c; \
     SETHIDDEN(REG); \
 } while(0)
 
@@ -417,58 +426,42 @@ do { \
 */
 #define AND(VAL) \
 do { \
-    cpu->AF.b.hi&=VAL; \
-    cpu->AF.b.lo=PSZtable[cpu->AF.b.hi]|H_Z80; \
-    SETHIDDEN(cpu->AF.b.hi); \
+    cpu->AF.b[HI]&=VAL; \
+    cpu->AF.b[LO]=PSZtable[cpu->AF.b[HI]]|H_Z80; \
+    SETHIDDEN(cpu->AF.b[HI]); \
 } while(0)
 
 
 #define OR(VAL) \
 do { \
-    cpu->AF.b.hi|=VAL; \
-    cpu->AF.b.lo=PSZtable[cpu->AF.b.hi]; \
-    SETHIDDEN(cpu->AF.b.hi); \
+    cpu->AF.b[HI]|=VAL; \
+    cpu->AF.b[LO]=PSZtable[cpu->AF.b[HI]]; \
+    SETHIDDEN(cpu->AF.b[HI]); \
 } while(0)
 
 
 #define XOR(VAL) \
 do { \
-    cpu->AF.b.hi^=VAL; \
-    cpu->AF.b.lo=PSZtable[cpu->AF.b.hi]; \
-    SETHIDDEN(cpu->AF.b.hi); \
+    cpu->AF.b[HI]^=VAL; \
+    cpu->AF.b[LO]=PSZtable[cpu->AF.b[HI]]; \
+    SETHIDDEN(cpu->AF.b[HI]); \
 } while(0)
 
 
 #define BIT(REG,B) \
 do { \
-    Z80Byte b=(REG)&(1<<B); \
-    cpu->AF.b.lo&=C_Z80; \
-    cpu->AF.b.lo|=H_Z80; \
-    if (b) \
+    cpu->AF.b[LO]=CARRY|H_Z80; \
+    if ((REG)&(1<<B)) \
     { \
-	cpu->AF.b.lo|=S_Z80&b; \
+	if (B==7 && (REG&S_Z80)) cpu->AF.b[LO]|=S_Z80; \
+	if (B==5 && (REG&B5_Z80)) cpu->AF.b[LO]|=B5_Z80; \
+	if (B==3 && (REG&B3_Z80)) cpu->AF.b[LO]|=B3_Z80; \
     } \
     else \
     { \
-	cpu->AF.b.lo|=Z_Z80|P_Z80; \
+	cpu->AF.b[LO]|=Z_Z80; \
+	cpu->AF.b[LO]|=P_Z80; \
     } \
-    SETHIDDEN(REG); \
-} while(0)
-
-#define BIT_MEMPTR(REG,B) \
-do { \
-    Z80Byte b=(REG)&(1<<B); \
-    cpu->AF.b.lo&=C_Z80; \
-    cpu->AF.b.lo|=H_Z80; \
-    if (b) \
-    { \
-	cpu->AF.b.lo|=S_Z80&b; \
-    } \
-    else \
-    { \
-	cpu->AF.b.lo|=Z_Z80|P_Z80; \
-    } \
-    SETHIDDEN(PRIV->memptr.b.hi); \
 } while(0)
 
 #define BIT_SET(REG,B) (REG)|=(1<<B)
@@ -527,7 +520,6 @@ do { \
     { \
 	TSTATE(11); \
 	POP(cpu->PC); \
-        PRIV->memptr.w=cpu->PC; \
     } \
     else \
     { \
@@ -539,14 +531,13 @@ do { \
 #define RST(ADDR) \
     TSTATE(11); \
     PUSH(cpu->PC); \
-    cpu->PC=ADDR; \
-    PRIV->memptr.w=ADDR
+    cpu->PC=ADDR
 
 /* ---------------------------------------- BLOCK OPERATIONS
 */
 #define LDI \
 do { \
-    Z80Byte b,a1; \
+    Z80Byte b; \
  \
     b=PEEK(cpu->HL.w); \
     POKE(cpu->DE.w,b); \
@@ -562,14 +553,12 @@ do { \
     else \
 	CLRFLAG(P_Z80); \
  \
-    a1=cpu->AF.b.hi+b; \
-    if (a1&2) SETFLAG(B5_Z80); else CLRFLAG(B5_Z80); \
-    if (a1&B3_Z80) SETFLAG(B3_Z80); else CLRFLAG(B3_Z80); \
+    SETHIDDEN(cpu->AF.b[HI]+b); \
 } while(0)
 
 #define LDD \
 do { \
-    Z80Byte b,a1; \
+    Z80Byte b; \
  \
     b=PEEK(cpu->HL.w); \
     POKE(cpu->DE.w,b); \
@@ -585,23 +574,17 @@ do { \
     else \
 	CLRFLAG(P_Z80); \
  \
-    a1=cpu->AF.b.hi+b; \
-    if (a1&2) SETFLAG(B5_Z80); else CLRFLAG(B5_Z80); \
-    if (a1&B3_Z80) SETFLAG(B3_Z80); else CLRFLAG(B3_Z80); \
+    SETHIDDEN(cpu->AF.b[HI]+b); \
 } while(0)
 
 #define CPI \
 do { \
-    Z80Byte c,b,a1; \
+    Z80Byte c,b; \
  \
     c=CARRY; \
     b=PEEK(cpu->HL.w); \
  \
     CMP8(b); \
-    a1=cpu->AF.b.hi-b-(IS_H?1:0); \
- \
-    if (a1&2) SETFLAG(B5_Z80); else CLRFLAG(B5_Z80); \
-    if (a1&B3_Z80) SETFLAG(B3_Z80); else CLRFLAG(B3_Z80); \
  \
     if (c) \
     	SETFLAG(C_Z80); \
@@ -619,17 +602,13 @@ do { \
 
 #define CPD \
 do { \
-    Z80Byte c,b,a1; \
+    Z80Byte c,b; \
  \
     c=CARRY; \
     b=PEEK(cpu->HL.w); \
  \
     CMP8(b); \
-    a1=cpu->AF.b.hi-b-(IS_H?1:0); \
  \
-    if (a1&2) SETFLAG(B5_Z80); else CLRFLAG(B5_Z80); \
-    if (a1&B3_Z80) SETFLAG(B3_Z80); else CLRFLAG(B3_Z80); \
-\
     if (c) \
     	SETFLAG(C_Z80); \
     else \
@@ -652,13 +631,13 @@ do { \
     b=IN(cpu->BC.w); \
     POKE(cpu->HL.w,b); \
  \
-    cpu->BC.b.hi--; \
+    cpu->BC.b[HI]--; \
     cpu->HL.w++; \
  \
-    cpu->AF.b.lo=SZtable[cpu->BC.b.hi]; \
-    SETHIDDEN(cpu->BC.b.hi); \
+    cpu->AF.b[LO]=SZtable[cpu->BC.b[HI]]; \
+    SETHIDDEN(cpu->BC.b[HI]); \
  \
-    w=(((Z80Word)cpu->BC.b.lo)&0xff)+b; \
+    w=(((Z80Word)cpu->BC.b[LO])&0xff)+b; \
  \
     if (b&0x80) \
     	SETFLAG(N_Z80); \
@@ -683,13 +662,13 @@ do { \
     b=IN(cpu->BC.w); \
     POKE(cpu->HL.w,b); \
  \
-    cpu->BC.b.hi--; \
+    cpu->BC.b[HI]--; \
     cpu->HL.w--; \
  \
-    cpu->AF.b.lo=SZtable[cpu->BC.b.hi]; \
-    SETHIDDEN(cpu->BC.b.hi); \
+    cpu->AF.b[LO]=SZtable[cpu->BC.b[HI]]; \
+    SETHIDDEN(cpu->BC.b[HI]); \
  \
-    w=(((Z80Word)cpu->BC.b.lo)&0xff)+b; \
+    w=(((Z80Word)cpu->BC.b[LO])&0xff)+b; \
  \
     if (b&0x80) \
     	SETFLAG(N_Z80); \
@@ -711,10 +690,10 @@ do { \
     OUT(cpu->BC.w,PEEK(cpu->HL.w)); \
  \
     cpu->HL.w++; \
-    cpu->BC.b.hi--; \
+    cpu->BC.b[HI]--; \
  \
-    cpu->AF.b.lo=SZtable[cpu->BC.b.hi]; \
-    SETHIDDEN(cpu->BC.b.hi); \
+    cpu->AF.b[LO]=SZtable[cpu->BC.b[HI]]; \
+    SETHIDDEN(cpu->BC.b[HI]); \
 } while(0)
 
 #define OUTD \
@@ -722,11 +701,11 @@ do { \
     OUT(cpu->BC.w,PEEK(cpu->HL.w)); \
  \
     cpu->HL.w--; \
-    cpu->BC.b.hi--; \
+    cpu->BC.b[HI]--; \
  \
-    cpu->AF.b.lo=SZtable[cpu->BC.b.hi]; \
+    cpu->AF.b[LO]=SZtable[cpu->BC.b[HI]]; \
     SETFLAG(N_Z80); \
-    SETHIDDEN(cpu->BC.b.hi); \
+    SETHIDDEN(cpu->BC.b[HI]); \
 } while(0)
 
 
@@ -736,22 +715,22 @@ do { \
 #define LD_BLOCK(BASE,DEST,DEST2) \
     case BASE:		/* LD DEST,B */ \
 	TSTATE(4); \
-	DEST=cpu->BC.b.hi; \
+	DEST=cpu->BC.b[HI]; \
 	break; \
  \
     case BASE+1:	/* LD DEST,C */ \
 	TSTATE(4); \
-	DEST=cpu->BC.b.lo; \
+	DEST=cpu->BC.b[LO]; \
 	break; \
  \
     case BASE+2:	/* LD DEST,D */ \
 	TSTATE(4); \
-	DEST=cpu->DE.b.hi; \
+	DEST=cpu->DE.b[HI]; \
 	break; \
  \
     case BASE+3:	/* LD DEST,E */ \
 	TSTATE(4); \
-	DEST=cpu->DE.b.lo; \
+	DEST=cpu->DE.b[LO]; \
 	break; \
  \
     case BASE+4:	/* LD DEST,H */ \
@@ -766,34 +745,34 @@ do { \
  \
     case BASE+6:	/* LD DEST,(HL) */ \
 	TSTATE(7); \
-	OFFSET(*HL,off); \
-	DEST2=PEEK(*HL+off); \
+	OFFSET(off); \
+	DEST2=cpu->mread(cpu,*HL+off); \
 	break; \
  \
     case BASE+7:	/* LD DEST,A */ \
 	TSTATE(4); \
-	DEST=cpu->AF.b.hi; \
+	DEST=cpu->AF.b[HI]; \
 	break;
 
 #define ALU_BLOCK(BASE,OP) \
     case BASE:		/* OP A,B */ \
 	TSTATE(4); \
-	OP(cpu->BC.b.hi); \
+	OP(cpu->BC.b[HI]); \
 	break; \
  \
     case BASE+1:	/* OP A,C */ \
 	TSTATE(4); \
-	OP(cpu->BC.b.lo); \
+	OP(cpu->BC.b[LO]); \
 	break; \
  \
     case BASE+2:	/* OP A,D */ \
 	TSTATE(4); \
-	OP(cpu->DE.b.hi); \
+	OP(cpu->DE.b[HI]); \
 	break; \
  \
     case BASE+3:	/* OP A,E */ \
 	TSTATE(4); \
-	OP(cpu->DE.b.lo); \
+	OP(cpu->DE.b[LO]); \
 	break; \
  \
     case BASE+4:	/* OP A,H */ \
@@ -808,13 +787,13 @@ do { \
  \
     case BASE+6:	/* OP A,(HL) */ \
 	TSTATE(7); \
-	OFFSET(*HL,off); \
+	OFFSET(off); \
 	OP_ON_MEM(OP,*HL+off); \
 	break; \
  \
     case BASE+7:	/* OP A,A */ \
 	TSTATE(4); \
-	OP(cpu->AF.b.hi); \
+	OP(cpu->AF.b[HI]); \
 	break;
 
 
@@ -824,32 +803,32 @@ do { \
 #define CB_ALU_BLOCK(BASE,OP) \
     case BASE:		/* OP B */ \
 	TSTATE(8); \
-	OP(cpu->BC.b.hi); \
+	OP(cpu->BC.b[HI]); \
 	break; \
  \
     case BASE+1:	/* OP C */ \
 	TSTATE(8); \
-	OP(cpu->BC.b.lo); \
+	OP(cpu->BC.b[LO]); \
 	break; \
  \
     case BASE+2:	/* OP D */ \
 	TSTATE(8); \
-	OP(cpu->DE.b.hi); \
+	OP(cpu->DE.b[HI]); \
 	break; \
  \
     case BASE+3:	/* OP E */ \
 	TSTATE(8); \
-	OP(cpu->DE.b.lo); \
+	OP(cpu->DE.b[LO]); \
 	break; \
  \
     case BASE+4:	/* OP H */ \
 	TSTATE(8); \
-	OP(cpu->HL.b.hi); \
+	OP(cpu->HL.b[HI]); \
 	break; \
  \
     case BASE+5:	/* OP L */ \
 	TSTATE(8); \
-	OP(cpu->HL.b.lo); \
+	OP(cpu->HL.b[LO]); \
 	break; \
  \
     case BASE+6:	/* OP (HL) */ \
@@ -859,48 +838,48 @@ do { \
  \
     case BASE+7:	/* OP A */ \
 	TSTATE(8); \
-	OP(cpu->AF.b.hi); \
+	OP(cpu->AF.b[HI]); \
 	break;
 
-#define CB_BITMANIP_BLOCK(BASE,OP,OP2,BIT_NO) \
+#define CB_BITMANIP_BLOCK(BASE,OP,BIT_NO) \
     case BASE:		/* OP B */ \
 	TSTATE(8); \
-	OP(cpu->BC.b.hi,BIT_NO); \
+	OP(cpu->BC.b[HI],BIT_NO); \
 	break; \
  \
     case BASE+1:	/* OP C */ \
 	TSTATE(8); \
-	OP(cpu->BC.b.lo,BIT_NO); \
+	OP(cpu->BC.b[LO],BIT_NO); \
 	break; \
  \
     case BASE+2:	/* OP D */ \
 	TSTATE(8); \
-	OP(cpu->DE.b.hi,BIT_NO); \
+	OP(cpu->DE.b[HI],BIT_NO); \
 	break; \
  \
     case BASE+3:	/* OP E */ \
 	TSTATE(8); \
-	OP(cpu->DE.b.lo,BIT_NO); \
+	OP(cpu->DE.b[LO],BIT_NO); \
 	break; \
  \
     case BASE+4:	/* OP H */ \
 	TSTATE(8); \
-	OP(cpu->HL.b.hi,BIT_NO); \
+	OP(cpu->HL.b[HI],BIT_NO); \
 	break; \
  \
     case BASE+5:	/* OP L */ \
 	TSTATE(8); \
-	OP(cpu->HL.b.lo,BIT_NO); \
+	OP(cpu->HL.b[LO],BIT_NO); \
 	break; \
  \
-    case BASE+6:	/* OP2 (HL) */ \
+    case BASE+6:	/* OP (HL) */ \
 	TSTATE(12); \
-        OP_ON_MEM_WITH_ARG(OP2,cpu->HL.w,BIT_NO); \
+	OP_ON_MEM_WITH_ARG(OP,cpu->HL.w,BIT_NO); \
 	break; \
  \
     case BASE+7:	/* OP A */ \
 	TSTATE(8); \
-	OP(cpu->AF.b.hi,BIT_NO); \
+	OP(cpu->AF.b[HI],BIT_NO); \
 	break;
 
 /* ---------------------------------------- SHIFTED CB OPCODE SHORT-HAND BLOCKS
@@ -909,32 +888,32 @@ do { \
 #define SHIFTED_CB_ALU_BLOCK(BASE,OP) \
     case BASE:		/* OP B */ \
 	TSTATE(8); \
-	OP_ON_MEM_WITH_COPY(OP,addr,cpu->BC.b.hi); \
+	OP_ON_MEM_WITH_COPY(OP,addr,cpu->BC.b[HI]); \
 	break; \
  \
     case BASE+1:	/* OP C */ \
 	TSTATE(8); \
-	OP_ON_MEM_WITH_COPY(OP,addr,cpu->BC.b.lo); \
+	OP_ON_MEM_WITH_COPY(OP,addr,cpu->BC.b[LO]); \
 	break; \
  \
     case BASE+2:	/* OP D */ \
 	TSTATE(8); \
-	OP_ON_MEM_WITH_COPY(OP,addr,cpu->DE.b.hi); \
+	OP_ON_MEM_WITH_COPY(OP,addr,cpu->DE.b[HI]); \
 	break; \
  \
     case BASE+3:	/* OP E */ \
 	TSTATE(8); \
-	OP_ON_MEM_WITH_COPY(OP,addr,cpu->DE.b.lo); \
+	OP_ON_MEM_WITH_COPY(OP,addr,cpu->DE.b[LO]); \
 	break; \
  \
     case BASE+4:	/* OP H */ \
 	TSTATE(8); \
-	OP_ON_MEM_WITH_COPY(OP,addr,cpu->HL.b.hi); \
+	OP_ON_MEM_WITH_COPY(OP,addr,cpu->HL.b[HI]); \
 	break; \
  \
     case BASE+5:	/* OP L */ \
 	TSTATE(8); \
-	OP_ON_MEM_WITH_COPY(OP,addr,cpu->HL.b.lo); \
+	OP_ON_MEM_WITH_COPY(OP,addr,cpu->HL.b[LO]); \
 	break; \
  \
     case BASE+6:	/* OP (HL) */ \
@@ -944,48 +923,48 @@ do { \
  \
     case BASE+7:	/* OP A */ \
 	TSTATE(8); \
-	OP_ON_MEM_WITH_COPY(OP,addr,cpu->AF.b.hi); \
+	OP_ON_MEM_WITH_COPY(OP,addr,cpu->AF.b[HI]); \
 	break;
 
-#define SHIFTED_CB_BITMANIP_BLOCK(BASE,OP,OP2,BIT_NO) \
+#define SHIFTED_CB_BITMANIP_BLOCK(BASE,OP,BIT_NO) \
     case BASE:		/* OP B */ \
 	TSTATE(8); \
-	OP_ON_MEM_WITH_ARG_AND_COPY(OP,addr,BIT_NO,cpu->BC.b.hi); \
+	OP_ON_MEM_WITH_ARG_AND_COPY(OP,addr,BIT_NO,cpu->BC.b[HI]); \
 	break; \
  \
     case BASE+1:	/* OP C */ \
 	TSTATE(8); \
-	OP_ON_MEM_WITH_ARG_AND_COPY(OP,addr,BIT_NO,cpu->BC.b.lo); \
+	OP_ON_MEM_WITH_ARG_AND_COPY(OP,addr,BIT_NO,cpu->BC.b[LO]); \
 	break; \
  \
     case BASE+2:	/* OP D */ \
 	TSTATE(8); \
-	OP_ON_MEM_WITH_ARG_AND_COPY(OP,addr,BIT_NO,cpu->DE.b.hi); \
+	OP_ON_MEM_WITH_ARG_AND_COPY(OP,addr,BIT_NO,cpu->DE.b[HI]); \
 	break; \
  \
     case BASE+3:	/* OP E */ \
 	TSTATE(8); \
-	OP_ON_MEM_WITH_ARG_AND_COPY(OP,addr,BIT_NO,cpu->DE.b.lo); \
+	OP_ON_MEM_WITH_ARG_AND_COPY(OP,addr,BIT_NO,cpu->DE.b[LO]); \
 	break; \
  \
     case BASE+4:	/* OP H */ \
 	TSTATE(8); \
-	OP_ON_MEM_WITH_ARG_AND_COPY(OP,addr,BIT_NO,cpu->HL.b.hi); \
+	OP_ON_MEM_WITH_ARG_AND_COPY(OP,addr,BIT_NO,cpu->HL.b[HI]); \
 	break; \
  \
     case BASE+5:	/* OP L */ \
 	TSTATE(8); \
-	OP_ON_MEM_WITH_ARG_AND_COPY(OP,addr,BIT_NO,cpu->HL.b.lo); \
+	OP_ON_MEM_WITH_ARG_AND_COPY(OP,addr,BIT_NO,cpu->HL.b[LO]); \
 	break; \
  \
-    case BASE+6:	/* OP2 (HL) */ \
+    case BASE+6:	/* OP (HL) */ \
 	TSTATE(12); \
-	OP_ON_MEM_WITH_ARG(OP2,addr,BIT_NO); \
+	OP_ON_MEM_WITH_ARG(OP,addr,BIT_NO); \
 	break; \
  \
     case BASE+7:	/* OP A */ \
 	TSTATE(8); \
-	OP_ON_MEM_WITH_ARG_AND_COPY(OP,addr,BIT_NO,cpu->AF.b.hi); \
+	OP_ON_MEM_WITH_ARG_AND_COPY(OP,addr,BIT_NO,cpu->AF.b[HI]); \
 	break;
 
 /* ---------------------------------------- DAA
@@ -997,36 +976,35 @@ do { \
 static void DAA (Z80 *cpu)
 {
     Z80Byte add=0;
-    Z80Byte carry=cpu->AF.b.lo&C_Z80;
-    Z80Byte nf=cpu->AF.b.lo&N_Z80;
-    Z80Byte acc=cpu->AF.b.hi;
+    Z80Byte carry=0;
+    Z80Byte nf=cpu->AF.b[LO]&N_Z80;
+    Z80Byte acc=cpu->AF.b[HI];
 
-    if (acc > 0x99 || IS_C)
+    if (acc>0x99 || IS_C)
     {
 	add|=0x60;
-
-        if (acc > 0x99)
-        {
-            carry=C_Z80;
-        }
+	carry=C_Z80;
     }
 
-    if ((acc&0xf) > 0x9 || IS_H)
+    if ((acc&0xf)>0x9 || IS_H)
     {
     	add|=0x06;
     }
 
     if (nf)
     {
-        SUB8(add);
+    	cpu->AF.b[HI]-=add;
     }
     else
     {
-        ADD8(add);
+    	cpu->AF.b[HI]+=add;
     }
 
-    cpu->AF.b.lo = (cpu->AF.b.lo & ~(C_Z80|P_Z80)) | carry |
-                                                Ptable[cpu->AF.b.hi];
+    cpu->AF.b[LO]=PSZtable[cpu->AF.b[HI]]
+		    | carry
+		    | nf
+		    | ((acc^cpu->AF.b[HI])&H_Z80)
+		    | (cpu->AF.b[HI]&(B3_Z80|B5_Z80));
 }
 
 /* ---------------------------------------- HANDLERS FOR ED OPCODES
@@ -1038,22 +1016,22 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 	case 0x40:	/* IN B,(C) */
 	    TSTATE(12);
 
-	    if (PRIV->pread)
+	    if (cpu->pread)
 	    {
-		cpu->BC.b.hi=PRIV->pread(cpu,cpu->BC.w);
+		cpu->BC.b[HI]=cpu->pread(cpu,cpu->BC.w);
 	    }
 	    else
 	    {
-	    	cpu->BC.b.hi=0;
+	    	cpu->BC.b[HI]=0;
 	    }
 
-	    cpu->AF.b.lo=CARRY|PSZtable[cpu->BC.b.hi];
-	    SETHIDDEN(cpu->BC.b.hi);
+	    cpu->AF.b[LO]=CARRY|PSZtable[cpu->BC.b[HI]];
+	    SETHIDDEN(cpu->BC.b[HI]);
 	    break;
 
 	case 0x41:	/* OUT (C),B */
 	    TSTATE(12);
-	    if (PRIV->pwrite) PRIV->pwrite(cpu,cpu->BC.w,cpu->BC.b.hi);
+	    if (cpu->pwrite) cpu->pwrite(cpu,cpu->BC.w,cpu->BC.b[HI]);
 	    break;
 
 	case 0x42:	/* SBC HL,BC */
@@ -1062,25 +1040,21 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 	    break;
 
 	case 0x43:	/* LD (nnnn),BC */
-        {
-            Z80Word addr=FETCH_WORD;
 	    TSTATE(20);
-	    POKEW(addr,cpu->BC.w);
-            cpu->priv->memptr.w=addr+1;
+	    POKEW(FETCH_WORD,cpu->BC.w);
 	    break;
-        }
 
 	case 0x44:	/* NEG */
-        {
+	    {
 	    Z80Byte b;
 
 	    TSTATE(8);
 
-	    b=cpu->AF.b.hi;
-	    cpu->AF.b.hi=0;
+	    b=cpu->AF.b[HI];
+	    cpu->AF.b[HI]=0;
 	    SUB8(b);
 	    break;
-        }
+	    }
 
 	case 0x45:	/* RETN */
 	    TSTATE(14);
@@ -1095,28 +1069,28 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 
 	case 0x47:	/* LD I,A */
 	    TSTATE(9);
-	    cpu->I=cpu->AF.b.hi;
+	    cpu->I=cpu->AF.b[HI];
 	    break;
 
 	case 0x48:	/* IN C,(C) */
 	    TSTATE(12);
 
-	    if (PRIV->pread)
+	    if (cpu->pread)
 	    {
-		cpu->BC.b.lo=PRIV->pread(cpu,cpu->BC.w);
+		cpu->BC.b[LO]=cpu->pread(cpu,cpu->BC.w);
 	    }
 	    else
 	    {
-	    	cpu->BC.b.lo=0;
+	    	cpu->BC.b[LO]=0;
 	    }
 
-	    cpu->AF.b.lo=CARRY|PSZtable[cpu->BC.b.lo];
-	    SETHIDDEN(cpu->BC.b.lo);
+	    cpu->AF.b[LO]=CARRY|PSZtable[cpu->BC.b[LO]];
+	    SETHIDDEN(cpu->BC.b[LO]);
 	    break;
 
 	case 0x49:	/* OUT (C),C */
 	    TSTATE(12);
-	    if (PRIV->pwrite) PRIV->pwrite(cpu,cpu->BC.w,cpu->BC.b.lo);
+	    if (cpu->pwrite) cpu->pwrite(cpu,cpu->BC.w,cpu->BC.b[LO]);
 	    break;
 
 	case 0x4a:	/* ADC HL,BC */
@@ -1125,13 +1099,9 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 	    break;
 
 	case 0x4b:	/* LD BC,(nnnn) */
-        {
-            Z80Word addr=FETCH_WORD;
 	    TSTATE(20);
-	    cpu->BC.w=PEEKW(addr);
-            cpu->priv->memptr.w=addr+1;
+	    cpu->BC.w=PEEKW(FETCH_WORD);
 	    break;
-        }
 
 	case 0x4c:	/* NEG */
 	    {
@@ -1139,8 +1109,8 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 
 	    TSTATE(8);
 
-	    b=cpu->AF.b.hi;
-	    cpu->AF.b.hi=0;
+	    b=cpu->AF.b[HI];
+	    cpu->AF.b[HI]=0;
 	    SUB8(b);
 	    break;
 	    }
@@ -1150,7 +1120,6 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 	    CALLBACK(eZ80_RETI,0);
 	    cpu->IFF1=cpu->IFF2;
 	    POP(cpu->PC);
-            cpu->priv->memptr.w=cpu->PC;
 	    break;
 
 	case 0x4e:	/* IM 0/1 */
@@ -1160,28 +1129,28 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 
 	case 0x4f:	/* LD R,A */
 	    TSTATE(9);
-	    cpu->R=cpu->AF.b.hi;
+	    cpu->R=cpu->AF.b[HI];
 	    break;
 
 	case 0x50:	/* IN D,(C) */
 	    TSTATE(12);
 
-	    if (PRIV->pread)
+	    if (cpu->pread)
 	    {
-		cpu->DE.b.hi=PRIV->pread(cpu,cpu->BC.w);
+		cpu->DE.b[HI]=cpu->pread(cpu,cpu->BC.w);
 	    }
 	    else
 	    {
-	    	cpu->DE.b.hi=0;
+	    	cpu->DE.b[HI]=0;
 	    }
 
-	    cpu->AF.b.lo=CARRY|PSZtable[cpu->DE.b.hi];
-	    SETHIDDEN(cpu->BC.b.hi);
+	    cpu->AF.b[LO]=CARRY|PSZtable[cpu->DE.b[HI]];
+	    SETHIDDEN(cpu->BC.b[HI]);
 	    break;
 
 	case 0x51:	/* OUT (C),D */
 	    TSTATE(12);
-	    if (PRIV->pwrite) PRIV->pwrite(cpu,cpu->BC.w,cpu->DE.b.hi);
+	    if (cpu->pwrite) cpu->pwrite(cpu,cpu->BC.w,cpu->DE.b[HI]);
 	    break;
 
 	case 0x52:	/* SBC HL,DE */
@@ -1190,25 +1159,21 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 	    break;
 
 	case 0x53:	/* LD (nnnn),DE */
-        {
-            Z80Word addr=FETCH_WORD;
 	    TSTATE(20);
-	    POKEW(addr,cpu->DE.w);
-            cpu->priv->memptr.w=addr+1;
+	    POKEW(FETCH_WORD,cpu->DE.w);
 	    break;
-        }
 
 	case 0x54:	/* NEG */
-        {
+	    {
 	    Z80Byte b;
 
 	    TSTATE(8);
 
-	    b=cpu->AF.b.hi;
-	    cpu->AF.b.hi=0;
+	    b=cpu->AF.b[HI];
+	    cpu->AF.b[HI]=0;
 	    SUB8(b);
 	    break;
-        }
+	    }
 
 	case 0x55:	/* RETN */
 	    TSTATE(14);
@@ -1223,28 +1188,28 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 
 	case 0x57:	/* LD A,I */
 	    TSTATE(9);
-	    cpu->AF.b.hi=cpu->I;
+	    cpu->AF.b[HI]=cpu->I;
 	    break;
 
 	case 0x58:	/* IN E,(C) */
 	    TSTATE(12);
 
-	    if (PRIV->pread)
+	    if (cpu->pread)
 	    {
-		cpu->DE.b.lo=PRIV->pread(cpu,cpu->BC.w);
+		cpu->DE.b[LO]=cpu->pread(cpu,cpu->BC.w);
 	    }
 	    else
 	    {
-	    	cpu->BC.b.lo=0;
+	    	cpu->BC.b[LO]=0;
 	    }
 
-	    cpu->AF.b.lo=CARRY|PSZtable[cpu->DE.b.lo];
-	    SETHIDDEN(cpu->DE.b.lo);
+	    cpu->AF.b[LO]=CARRY|PSZtable[cpu->DE.b[LO]];
+	    SETHIDDEN(cpu->DE.b[LO]);
 	    break;
 
 	case 0x59:	/* OUT (C),E */
 	    TSTATE(12);
-	    if (PRIV->pwrite) PRIV->pwrite(cpu,cpu->BC.w,cpu->DE.b.lo);
+	    if (cpu->pwrite) cpu->pwrite(cpu,cpu->BC.w,cpu->DE.b[LO]);
 	    break;
 
 	case 0x5a:	/* ADC HL,DE */
@@ -1253,25 +1218,21 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 	    break;
 
 	case 0x5b:	/* LD DE,(nnnn) */
-        {
-            Z80Word addr=FETCH_WORD;
 	    TSTATE(20);
-	    cpu->DE.w=PEEKW(addr);
-            cpu->priv->memptr.w=addr+1;
+	    cpu->DE.w=PEEKW(FETCH_WORD);
 	    break;
-        }
 
 	case 0x5c:	/* NEG */
-        {
+	    {
 	    Z80Byte b;
 
 	    TSTATE(8);
 
-	    b=cpu->AF.b.hi;
-	    cpu->AF.b.hi=0;
+	    b=cpu->AF.b[HI];
+	    cpu->AF.b[HI]=0;
 	    SUB8(b);
 	    break;
-        }
+	    }
 
 	case 0x5d:	/* RETN */
 	    TSTATE(14);
@@ -1286,28 +1247,28 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 
 	case 0x5f:	/* LD A,R */
 	    TSTATE(9);
-	    cpu->AF.b.hi=cpu->R;
+	    cpu->AF.b[HI]=cpu->R;
 	    break;
 
 	case 0x60:	/* IN H,(C) */
 	    TSTATE(12);
 
-	    if (PRIV->pread)
+	    if (cpu->pread)
 	    {
-		cpu->HL.b.hi=PRIV->pread(cpu,cpu->BC.w);
+		cpu->HL.b[HI]=cpu->pread(cpu,cpu->BC.w);
 	    }
 	    else
 	    {
-	    	cpu->HL.b.hi=0;
+	    	cpu->HL.b[HI]=0;
 	    }
 
-	    cpu->AF.b.lo=CARRY|PSZtable[cpu->HL.b.hi];
-	    SETHIDDEN(cpu->HL.b.hi);
+	    cpu->AF.b[LO]=CARRY|PSZtable[cpu->HL.b[HI]];
+	    SETHIDDEN(cpu->HL.b[HI]);
 	    break;
 
 	case 0x61:	/* OUT (C),H */
 	    TSTATE(12);
-	    if (PRIV->pwrite) PRIV->pwrite(cpu,cpu->BC.w,cpu->HL.b.hi);
+	    if (cpu->pwrite) cpu->pwrite(cpu,cpu->BC.w,cpu->HL.b[HI]);
 	    break;
 
 	case 0x62:	/* SBC HL,HL */
@@ -1316,13 +1277,9 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 	    break;
 
 	case 0x63:	/* LD (nnnn),HL */
-        {
-            Z80Word addr=FETCH_WORD;
 	    TSTATE(20);
-	    POKEW(addr,cpu->HL.w);
-            cpu->priv->memptr.w=addr+1;
+	    POKEW(FETCH_WORD,cpu->HL.w);
 	    break;
-        }
 
 	case 0x64:	/* NEG */
 	    {
@@ -1330,8 +1287,8 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 
 	    TSTATE(8);
 
-	    b=cpu->AF.b.hi;
-	    cpu->AF.b.hi=0;
+	    b=cpu->AF.b[HI];
+	    cpu->AF.b[HI]=0;
 	    SUB8(b);
 	    break;
 	    }
@@ -1348,41 +1305,40 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 	    break;
 
 	case 0x67:	/* RRD */
-        {
+	    {
 	    Z80Byte b;
 
 	    TSTATE(18);
 
 	    b=PEEK(cpu->HL.w);
-            cpu->priv->memptr.w=cpu->HL.w+1;
 
-	    POKE(cpu->HL.w,(b>>4)|(cpu->AF.b.hi<<4));
-	    cpu->AF.b.hi=(cpu->AF.b.hi&0xf0)|(b&0x0f);
+	    POKE(cpu->HL.w,(b>>4)|(cpu->AF.b[HI]<<4));
+	    cpu->AF.b[HI]=(cpu->AF.b[HI]&0xf0)|(b&0x0f);
 
-	    cpu->AF.b.lo=CARRY|PSZtable[cpu->AF.b.hi];
-	    SETHIDDEN(cpu->AF.b.hi);
+	    cpu->AF.b[LO]=CARRY|PSZtable[cpu->AF.b[HI]];
+	    SETHIDDEN(cpu->AF.b[HI]);
 	    break;
-        }
+	    }
 
 	case 0x68:	/* IN L,(C) */
 	    TSTATE(12);
 
-	    if (PRIV->pread)
+	    if (cpu->pread)
 	    {
-		cpu->HL.b.lo=PRIV->pread(cpu,cpu->BC.w);
+		cpu->HL.b[LO]=cpu->pread(cpu,cpu->BC.w);
 	    }
 	    else
 	    {
-	    	cpu->HL.b.lo=0;
+	    	cpu->HL.b[LO]=0;
 	    }
 
-	    cpu->AF.b.lo=CARRY|PSZtable[cpu->HL.b.lo];
-	    SETHIDDEN(cpu->HL.b.lo);
+	    cpu->AF.b[LO]=CARRY|PSZtable[cpu->HL.b[LO]];
+	    SETHIDDEN(cpu->HL.b[LO]);
 	    break;
 
 	case 0x69:	/* OUT (C),L */
 	    TSTATE(12);
-	    if (PRIV->pwrite) PRIV->pwrite(cpu,cpu->BC.w,cpu->HL.b.lo);
+	    if (cpu->pwrite) cpu->pwrite(cpu,cpu->BC.w,cpu->HL.b[LO]);
 	    break;
 
 	case 0x6a:	/* ADC HL,HL */
@@ -1391,25 +1347,21 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 	    break;
 
 	case 0x6b:	/* LD HL,(nnnn) */
-        {
-            Z80Word addr=FETCH_WORD;
 	    TSTATE(20);
-	    cpu->HL.w=PEEKW(addr);
-            cpu->priv->memptr.w=addr+1;
+	    cpu->HL.w=PEEKW(FETCH_WORD);
 	    break;
-        }
 
 	case 0x6c:	/* NEG */
-        {
+	    {
 	    Z80Byte b;
 
 	    TSTATE(8);
 
-	    b=cpu->AF.b.hi;
-	    cpu->AF.b.hi=0;
+	    b=cpu->AF.b[HI];
+	    cpu->AF.b[HI]=0;
 	    SUB8(b);
 	    break;
-        }
+	    }
 
 	case 0x6d:	/* RETN */
 	    TSTATE(14);
@@ -1423,45 +1375,44 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 	    break;
 
 	case 0x6f:	/* RLD */
-        {
+	    {
 	    Z80Byte b;
 
 	    TSTATE(18);
 
 	    b=PEEK(cpu->HL.w);
-            cpu->priv->memptr.w=cpu->HL.w+1;
 
-	    POKE(cpu->HL.w,(b<<4)|(cpu->AF.b.hi&0x0f));
-	    cpu->AF.b.hi=(cpu->AF.b.hi&0xf0)|(b>>4);
+	    POKE(cpu->HL.w,(b<<4)|(cpu->AF.b[HI]&0x0f));
+	    cpu->AF.b[HI]=(cpu->AF.b[HI]&0xf0)|(b>>4);
 
-	    cpu->AF.b.lo=CARRY|PSZtable[cpu->AF.b.hi];
-	    SETHIDDEN(cpu->AF.b.hi);
+	    cpu->AF.b[LO]=CARRY|PSZtable[cpu->AF.b[HI]];
+	    SETHIDDEN(cpu->AF.b[HI]);
 	    break;
-        }
+	    }
 
 	case 0x70:	/* IN (C) */
-        {
+	    {
 	    Z80Byte b;
 
 	    TSTATE(12);
 
-	    if (PRIV->pread)
+	    if (cpu->pread)
 	    {
-		b=PRIV->pread(cpu,cpu->BC.w);
+		b=cpu->pread(cpu,cpu->BC.w);
 	    }
 	    else
 	    {
 	    	b=0;
 	    }
 
-	    cpu->AF.b.lo=CARRY|PSZtable[b];
+	    cpu->AF.b[LO]=CARRY|PSZtable[b];
 	    SETHIDDEN(b);
 	    break;
-        }
+	    }
 
 	case 0x71:	/* OUT (C) */
 	    TSTATE(12);
-	    if (PRIV->pwrite) PRIV->pwrite(cpu,cpu->BC.w,255);
+	    if (cpu->pwrite) cpu->pwrite(cpu,cpu->BC.w,0);
 	    break;
 
 	case 0x72:	/* SBC HL,SP */
@@ -1475,16 +1426,16 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 	    break;
 
 	case 0x74:	/* NEG */
-        {
+	    {
 	    Z80Byte b;
 
 	    TSTATE(8);
 
-	    b=cpu->AF.b.hi;
-	    cpu->AF.b.hi=0;
+	    b=cpu->AF.b[HI];
+	    cpu->AF.b[HI]=0;
 	    SUB8(b);
 	    break;
-        }
+	    }
 
 	case 0x75:	/* RETN */
 	    TSTATE(14);
@@ -1505,24 +1456,22 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 	case 0x78:	/* IN A,(C) */
 	    TSTATE(12);
 
-	    if (PRIV->pread)
+	    if (cpu->pread)
 	    {
-		cpu->AF.b.hi=PRIV->pread(cpu,cpu->BC.w);
+		cpu->AF.b[HI]=cpu->pread(cpu,cpu->BC.w);
 	    }
 	    else
 	    {
-	    	cpu->AF.b.hi=0;
+	    	cpu->AF.b[HI]=0;
 	    }
 
-	    cpu->AF.b.lo=CARRY|PSZtable[cpu->AF.b.hi];
-            PRIV->memptr.w=cpu->BC.w+1;
-	    SETHIDDEN(cpu->AF.b.hi);
+	    cpu->AF.b[LO]=CARRY|PSZtable[cpu->AF.b[HI]];
+	    SETHIDDEN(cpu->AF.b[HI]);
 	    break;
 
 	case 0x79:	/* OUT (C),A */
 	    TSTATE(12);
-	    if (PRIV->pwrite) PRIV->pwrite(cpu,cpu->BC.w,cpu->AF.b.hi);
-            PRIV->memptr.w=cpu->BC.w+1;
+	    if (cpu->pwrite) cpu->pwrite(cpu,cpu->BC.w,cpu->AF.b[HI]);
 	    break;
 
 	case 0x7a:	/* ADC HL,SP */
@@ -1536,16 +1485,16 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 	    break;
 
 	case 0x7c:	/* NEG */
-        {
+	    {
 	    Z80Byte b;
 
 	    TSTATE(8);
 
-	    b=cpu->AF.b.hi;
-	    cpu->AF.b.hi=0;
+	    b=cpu->AF.b[HI];
+	    cpu->AF.b[HI]=0;
 	    SUB8(b);
 	    break;
-        }
+	    }
 
 	case 0x7d:	/* RETN */
 	    TSTATE(14);
@@ -1571,19 +1520,16 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 	case 0xa1:	/* CPI */
 	    TSTATE(16);
 	    CPI;
-            PRIV->memptr.w++;
 	    break;
 
 	case 0xa2:	/* INI */
 	    TSTATE(16);
-            PRIV->memptr.w = cpu->BC.w + 1;
 	    INI;
 	    break;
 
 	case 0xa3:	/* OUTI */
 	    TSTATE(16);
 	    OUTI;
-            PRIV->memptr.w=cpu->BC.w+1;
 	    break;
 
 	case 0xa8:	/* LDD */
@@ -1594,32 +1540,25 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 	case 0xa9:	/* CPD */
 	    TSTATE(16);
 	    CPD;
-            PRIV->memptr.w--;
 	    break;
 
 	case 0xaa:	/* IND */
 	    TSTATE(16);
-            PRIV->memptr.w = cpu->BC.w - 1;
 	    IND;
 	    break;
 
 	case 0xab:	/* OUTD */
 	    TSTATE(16);
 	    OUTD;
-            PRIV->memptr.w=cpu->BC.w-1;
 	    break;
 
 	case 0xb0:	/* LDIR */
 	    TSTATE(16);
-
 	    LDI;
-
 	    if (cpu->BC.w)
 	    {
 	    	TSTATE(5);
 		cpu->PC-=2;
-                SETHIDDEN((cpu->PC)>>8);
-                PRIV->memptr.w=cpu->PC+1;
 	    }
 	    break;
 
@@ -1630,17 +1569,11 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 	    {
 	    	TSTATE(5);
 		cpu->PC-=2;
-                PRIV->memptr.w++;
 	    }
-            else
-            {
-                PRIV->memptr.w=cpu->PC-1;
-            }
 	    break;
 
 	case 0xb2:	/* INIR */
 	    TSTATE(16);
-            PRIV->memptr.w = cpu->BC.w + 1;
 	    INI;
 	    if (cpu->BC.w)
 	    {
@@ -1652,7 +1585,6 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 	case 0xb3:	/* OTIR */
 	    TSTATE(16);
 	    OUTI;
-            PRIV->memptr.w=cpu->BC.w+1;
 	    if (cpu->BC.w)
 	    {
 	    	TSTATE(5);
@@ -1662,15 +1594,11 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 
 	case 0xb8:	/* LDDR */
 	    TSTATE(16);
-
 	    LDD;
-
 	    if (cpu->BC.w)
 	    {
 	    	TSTATE(5);
 		cpu->PC-=2;
-                SETHIDDEN((cpu->PC)>>8);
-                PRIV->memptr.w=cpu->PC+1;
 	    }
 	    break;
 
@@ -1681,17 +1609,11 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 	    {
 	    	TSTATE(5);
 		cpu->PC-=2;
-                PRIV->memptr.w++;
 	    }
-            else
-            {
-                PRIV->memptr.w=cpu->PC-1;
-            }
 	    break;
 
 	case 0xba:	/* INDR */
 	    TSTATE(16);
-            PRIV->memptr.w = cpu->BC.w-1;
 	    IND;
 	    if (cpu->BC.w)
 	    {
@@ -1703,7 +1625,6 @@ static void DecodeED(Z80 *cpu, Z80Byte opcode)
 	case 0xbb:	/* OTDR */
 	    TSTATE(16);
 	    OUTD;
-            PRIV->memptr.w=cpu->BC.w-1;
 	    if (cpu->BC.w)
 	    {
 	    	TSTATE(5);
@@ -1736,32 +1657,32 @@ static void DecodeCB(Z80 *cpu, Z80Byte opcode)
     	CB_ALU_BLOCK(0x30,SLL)
     	CB_ALU_BLOCK(0x38,SRL)
 
-    	CB_BITMANIP_BLOCK(0x40,BIT,BIT_MEMPTR,0)
-    	CB_BITMANIP_BLOCK(0x48,BIT,BIT_MEMPTR,1)
-    	CB_BITMANIP_BLOCK(0x50,BIT,BIT_MEMPTR,2)
-    	CB_BITMANIP_BLOCK(0x58,BIT,BIT_MEMPTR,3)
-    	CB_BITMANIP_BLOCK(0x60,BIT,BIT_MEMPTR,4)
-    	CB_BITMANIP_BLOCK(0x68,BIT,BIT_MEMPTR,5)
-    	CB_BITMANIP_BLOCK(0x70,BIT,BIT_MEMPTR,6)
-    	CB_BITMANIP_BLOCK(0x78,BIT,BIT_MEMPTR,7)
+    	CB_BITMANIP_BLOCK(0x40,BIT,0)
+    	CB_BITMANIP_BLOCK(0x48,BIT,1)
+    	CB_BITMANIP_BLOCK(0x50,BIT,2)
+    	CB_BITMANIP_BLOCK(0x58,BIT,3)
+    	CB_BITMANIP_BLOCK(0x60,BIT,4)
+    	CB_BITMANIP_BLOCK(0x68,BIT,5)
+    	CB_BITMANIP_BLOCK(0x70,BIT,6)
+    	CB_BITMANIP_BLOCK(0x78,BIT,7)
 
-    	CB_BITMANIP_BLOCK(0x80,BIT_RES,BIT_RES,0)
-    	CB_BITMANIP_BLOCK(0x88,BIT_RES,BIT_RES,1)
-    	CB_BITMANIP_BLOCK(0x90,BIT_RES,BIT_RES,2)
-    	CB_BITMANIP_BLOCK(0x98,BIT_RES,BIT_RES,3)
-    	CB_BITMANIP_BLOCK(0xa0,BIT_RES,BIT_RES,4)
-    	CB_BITMANIP_BLOCK(0xa8,BIT_RES,BIT_RES,5)
-    	CB_BITMANIP_BLOCK(0xb0,BIT_RES,BIT_RES,6)
-    	CB_BITMANIP_BLOCK(0xb8,BIT_RES,BIT_RES,7)
+    	CB_BITMANIP_BLOCK(0x80,BIT_RES,0)
+    	CB_BITMANIP_BLOCK(0x88,BIT_RES,1)
+    	CB_BITMANIP_BLOCK(0x90,BIT_RES,2)
+    	CB_BITMANIP_BLOCK(0x98,BIT_RES,3)
+    	CB_BITMANIP_BLOCK(0xa0,BIT_RES,4)
+    	CB_BITMANIP_BLOCK(0xa8,BIT_RES,5)
+    	CB_BITMANIP_BLOCK(0xb0,BIT_RES,6)
+    	CB_BITMANIP_BLOCK(0xb8,BIT_RES,7)
 
-    	CB_BITMANIP_BLOCK(0xc0,BIT_SET,BIT_SET,0)
-    	CB_BITMANIP_BLOCK(0xc8,BIT_SET,BIT_SET,1)
-    	CB_BITMANIP_BLOCK(0xd0,BIT_SET,BIT_SET,2)
-    	CB_BITMANIP_BLOCK(0xd8,BIT_SET,BIT_SET,3)
-    	CB_BITMANIP_BLOCK(0xe0,BIT_SET,BIT_SET,4)
-    	CB_BITMANIP_BLOCK(0xe8,BIT_SET,BIT_SET,5)
-    	CB_BITMANIP_BLOCK(0xf0,BIT_SET,BIT_SET,6)
-    	CB_BITMANIP_BLOCK(0xf8,BIT_SET,BIT_SET,7)
+    	CB_BITMANIP_BLOCK(0xc0,BIT_SET,0)
+    	CB_BITMANIP_BLOCK(0xc8,BIT_SET,1)
+    	CB_BITMANIP_BLOCK(0xd0,BIT_SET,2)
+    	CB_BITMANIP_BLOCK(0xd8,BIT_SET,3)
+    	CB_BITMANIP_BLOCK(0xe0,BIT_SET,4)
+    	CB_BITMANIP_BLOCK(0xe8,BIT_SET,5)
+    	CB_BITMANIP_BLOCK(0xf0,BIT_SET,6)
+    	CB_BITMANIP_BLOCK(0xf8,BIT_SET,7)
     }
 }
 
@@ -1772,15 +1693,13 @@ static void ShiftedDecodeCB(Z80 *cpu, Z80Byte opcode, Z80Relative offset)
 
     /* See if we've come here from a IX/IY shift.
     */
-    switch (PRIV->shift)
+    switch (cpu->shift)
     {
     	case 0xdd:
 	    addr=cpu->IX.w+offset;
-            PRIV->memptr.w=addr;
 	    break;
     	case 0xfd:
 	    addr=cpu->IY.w+offset;
-            PRIV->memptr.w=addr;
 	    break;
 	default:
 	    addr=cpu->HL.w;	/* Play safe... */
@@ -1798,32 +1717,32 @@ static void ShiftedDecodeCB(Z80 *cpu, Z80Byte opcode, Z80Relative offset)
     	SHIFTED_CB_ALU_BLOCK(0x30,SLL)
     	SHIFTED_CB_ALU_BLOCK(0x38,SRL)
 
-    	SHIFTED_CB_BITMANIP_BLOCK(0x40,BIT_MEMPTR,BIT_MEMPTR,0)
-    	SHIFTED_CB_BITMANIP_BLOCK(0x48,BIT_MEMPTR,BIT_MEMPTR,1)
-    	SHIFTED_CB_BITMANIP_BLOCK(0x50,BIT_MEMPTR,BIT_MEMPTR,2)
-    	SHIFTED_CB_BITMANIP_BLOCK(0x58,BIT_MEMPTR,BIT_MEMPTR,3)
-    	SHIFTED_CB_BITMANIP_BLOCK(0x60,BIT_MEMPTR,BIT_MEMPTR,4)
-    	SHIFTED_CB_BITMANIP_BLOCK(0x68,BIT_MEMPTR,BIT_MEMPTR,5)
-    	SHIFTED_CB_BITMANIP_BLOCK(0x70,BIT_MEMPTR,BIT_MEMPTR,6)
-    	SHIFTED_CB_BITMANIP_BLOCK(0x78,BIT_MEMPTR,BIT_MEMPTR,7)
+    	SHIFTED_CB_BITMANIP_BLOCK(0x40,BIT,0)
+    	SHIFTED_CB_BITMANIP_BLOCK(0x48,BIT,1)
+    	SHIFTED_CB_BITMANIP_BLOCK(0x50,BIT,2)
+    	SHIFTED_CB_BITMANIP_BLOCK(0x58,BIT,3)
+    	SHIFTED_CB_BITMANIP_BLOCK(0x60,BIT,4)
+    	SHIFTED_CB_BITMANIP_BLOCK(0x68,BIT,5)
+    	SHIFTED_CB_BITMANIP_BLOCK(0x70,BIT,6)
+    	SHIFTED_CB_BITMANIP_BLOCK(0x78,BIT,7)
 
-    	SHIFTED_CB_BITMANIP_BLOCK(0x80,BIT_RES,BIT_RES,0)
-    	SHIFTED_CB_BITMANIP_BLOCK(0x88,BIT_RES,BIT_RES,1)
-    	SHIFTED_CB_BITMANIP_BLOCK(0x90,BIT_RES,BIT_RES,2)
-    	SHIFTED_CB_BITMANIP_BLOCK(0x98,BIT_RES,BIT_RES,3)
-    	SHIFTED_CB_BITMANIP_BLOCK(0xa0,BIT_RES,BIT_RES,4)
-    	SHIFTED_CB_BITMANIP_BLOCK(0xa8,BIT_RES,BIT_RES,5)
-    	SHIFTED_CB_BITMANIP_BLOCK(0xb0,BIT_RES,BIT_RES,6)
-    	SHIFTED_CB_BITMANIP_BLOCK(0xb8,BIT_RES,BIT_RES,7)
+    	SHIFTED_CB_BITMANIP_BLOCK(0x80,BIT_RES,0)
+    	SHIFTED_CB_BITMANIP_BLOCK(0x88,BIT_RES,1)
+    	SHIFTED_CB_BITMANIP_BLOCK(0x90,BIT_RES,2)
+    	SHIFTED_CB_BITMANIP_BLOCK(0x98,BIT_RES,3)
+    	SHIFTED_CB_BITMANIP_BLOCK(0xa0,BIT_RES,4)
+    	SHIFTED_CB_BITMANIP_BLOCK(0xa8,BIT_RES,5)
+    	SHIFTED_CB_BITMANIP_BLOCK(0xb0,BIT_RES,6)
+    	SHIFTED_CB_BITMANIP_BLOCK(0xb8,BIT_RES,7)
 
-    	SHIFTED_CB_BITMANIP_BLOCK(0xc0,BIT_SET,BIT_SET,0)
-    	SHIFTED_CB_BITMANIP_BLOCK(0xc8,BIT_SET,BIT_SET,1)
-    	SHIFTED_CB_BITMANIP_BLOCK(0xd0,BIT_SET,BIT_SET,2)
-    	SHIFTED_CB_BITMANIP_BLOCK(0xd8,BIT_SET,BIT_SET,3)
-    	SHIFTED_CB_BITMANIP_BLOCK(0xe0,BIT_SET,BIT_SET,4)
-    	SHIFTED_CB_BITMANIP_BLOCK(0xe8,BIT_SET,BIT_SET,5)
-    	SHIFTED_CB_BITMANIP_BLOCK(0xf0,BIT_SET,BIT_SET,6)
-    	SHIFTED_CB_BITMANIP_BLOCK(0xf8,BIT_SET,BIT_SET,7)
+    	SHIFTED_CB_BITMANIP_BLOCK(0xc0,BIT_SET,0)
+    	SHIFTED_CB_BITMANIP_BLOCK(0xc8,BIT_SET,1)
+    	SHIFTED_CB_BITMANIP_BLOCK(0xd0,BIT_SET,2)
+    	SHIFTED_CB_BITMANIP_BLOCK(0xd8,BIT_SET,3)
+    	SHIFTED_CB_BITMANIP_BLOCK(0xe0,BIT_SET,4)
+    	SHIFTED_CB_BITMANIP_BLOCK(0xe8,BIT_SET,5)
+    	SHIFTED_CB_BITMANIP_BLOCK(0xf0,BIT_SET,6)
+    	SHIFTED_CB_BITMANIP_BLOCK(0xf8,BIT_SET,7)
     }
 }
 
@@ -1839,22 +1758,22 @@ void Z80_Decode(Z80 *cpu, Z80Byte opcode)
 
     /* See if we've come here from a IX/IY shift
     */
-    switch (PRIV->shift)
+    switch (cpu->shift)
     {
     	case 0xdd:
 	    HL=&(cpu->IX.w);
-	    L=&(cpu->IX.b.lo);
-	    H=&(cpu->IX.b.hi);
+	    L=cpu->IX.b+LO;
+	    H=cpu->IX.b+HI;
 	    break;
     	case 0xfd:
 	    HL=&(cpu->IY.w);
-	    L=&(cpu->IY.b.lo);
-	    H=&(cpu->IY.b.hi);
+	    L=cpu->IY.b+LO;
+	    H=cpu->IY.b+HI;
 	    break;
 	default:
 	    HL=&(cpu->HL.w);
-	    L=&(cpu->HL.b.lo);
-	    H=&(cpu->HL.b.hi);
+	    L=cpu->HL.b+LO;
+	    H=cpu->HL.b+HI;
 	    break;
     }
 
@@ -1871,9 +1790,7 @@ void Z80_Decode(Z80 *cpu, Z80Byte opcode)
 
 	case 0x02:	/* LD (BC),A */
 	    TSTATE(7);
-	    POKE(cpu->BC.w,cpu->AF.b.hi);
-            cpu->priv->memptr.b.lo=(cpu->BC.w+1)&0xff;
-            cpu->priv->memptr.b.hi=cpu->AF.b.hi;
+	    POKE(cpu->BC.w,cpu->AF.b[HI]);
 	    break;
 
 	case 0x03:	/* INC BC */
@@ -1883,17 +1800,17 @@ void Z80_Decode(Z80 *cpu, Z80Byte opcode)
 
 	case 0x04:	/* INC B */
 	    TSTATE(4);
-	    INC8(cpu->BC.b.hi);
+	    INC8(cpu->BC.b[HI]);
 	    break;
 
 	case 0x05:	/* DEC B */
 	    TSTATE(4);
-	    DEC8(cpu->BC.b.hi);
+	    DEC8(cpu->BC.b[HI]);
 	    break;
 
 	case 0x06:	/* LD B,n */
 	    TSTATE(7);
-	    cpu->BC.b.hi=FETCH_BYTE;
+	    cpu->BC.b[HI]=FETCH_BYTE;
 	    break;
 
 	case 0x07:	/* RLCA */
@@ -1913,8 +1830,7 @@ void Z80_Decode(Z80 *cpu, Z80Byte opcode)
 
 	case 0x0a:	/* LD A,(BC) */
 	    TSTATE(7);
-	    cpu->AF.b.hi=PEEK(cpu->BC.w);
-            cpu->priv->memptr.w=cpu->BC.w+1;
+	    cpu->AF.b[HI]=PEEK(cpu->BC.w);
 	    break;
 
 	case 0x0b:	/* DEC BC */
@@ -1924,17 +1840,17 @@ void Z80_Decode(Z80 *cpu, Z80Byte opcode)
 
 	case 0x0c:	/* INC C */
 	    TSTATE(4);
-	    INC8(cpu->BC.b.lo);
+	    INC8(cpu->BC.b[LO]);
 	    break;
 
 	case 0x0d:	/* DEC C */
 	    TSTATE(4);
-	    DEC8(cpu->BC.b.lo);
+	    DEC8(cpu->BC.b[LO]);
 	    break;
 
 	case 0x0e:	/* LD C,n */
 	    TSTATE(7);
-	    cpu->BC.b.lo=FETCH_BYTE;
+	    cpu->BC.b[LO]=FETCH_BYTE;
 	    break;
 
 	case 0x0f:	/* RRCA */
@@ -1943,7 +1859,7 @@ void Z80_Decode(Z80 *cpu, Z80Byte opcode)
 	    break;
 
 	case 0x10:	/* DJNZ */
-	    if (--(cpu->BC.b.hi))
+	    if (--(cpu->BC.b[HI]))
 	    {
 		TSTATE(13);
 		JR;
@@ -1962,9 +1878,7 @@ void Z80_Decode(Z80 *cpu, Z80Byte opcode)
 
 	case 0x12:	/* LD (DE),A */
 	    TSTATE(7);
-	    POKE(cpu->DE.w,cpu->AF.b.hi);
-            cpu->priv->memptr.b.lo=(cpu->DE.w+1)&0xff;
-            cpu->priv->memptr.b.hi=cpu->AF.b.hi;
+	    POKE(cpu->DE.w,cpu->AF.b[HI]);
 	    break;
 
 	case 0x13:	/* INC DE */
@@ -1974,17 +1888,17 @@ void Z80_Decode(Z80 *cpu, Z80Byte opcode)
 
 	case 0x14:	/* INC D */
 	    TSTATE(4);
-	    INC8(cpu->DE.b.hi);
+	    INC8(cpu->DE.b[HI]);
 	    break;
 
 	case 0x15:	/* DEC D */
 	    TSTATE(4);
-	    DEC8(cpu->DE.b.hi);
+	    DEC8(cpu->DE.b[HI]);
 	    break;
 
 	case 0x16:	/* LD D,n */
 	    TSTATE(7);
-	    cpu->DE.b.hi=FETCH_BYTE;
+	    cpu->DE.b[HI]=FETCH_BYTE;
 	    break;
 
 	case 0x17:	/* RLA */
@@ -2004,8 +1918,7 @@ void Z80_Decode(Z80 *cpu, Z80Byte opcode)
 
 	case 0x1a:	/* LD A,(DE) */
 	    TSTATE(7);
-	    cpu->AF.b.hi=PEEK(cpu->DE.w);
-            cpu->priv->memptr.w=cpu->DE.w+1;
+	    cpu->AF.b[HI]=PEEK(cpu->DE.w);
 	    break;
 
 	case 0x1b:	/* DEC DE */
@@ -2015,17 +1928,17 @@ void Z80_Decode(Z80 *cpu, Z80Byte opcode)
 
 	case 0x1c:	/* INC E */
 	    TSTATE(4);
-	    INC8(cpu->DE.b.lo);
+	    INC8(cpu->DE.b[LO]);
 	    break;
 
 	case 0x1d:	/* DEC E */
 	    TSTATE(4);
-	    DEC8(cpu->DE.b.lo);
+	    DEC8(cpu->DE.b[LO]);
 	    break;
 
 	case 0x1e:	/* LD E,n */
 	    TSTATE(7);
-	    cpu->DE.b.lo=FETCH_BYTE;
+	    cpu->DE.b[LO]=FETCH_BYTE;
 	    break;
 
 	case 0x1f:	/* RRA */
@@ -2108,10 +2021,10 @@ void Z80_Decode(Z80 *cpu, Z80Byte opcode)
 
 	case 0x2f:	/* CPL */
 	    TSTATE(4);
-	    cpu->AF.b.hi^=0xff;
+	    cpu->AF.b[HI]^=0xff;
 	    SETFLAG(H_Z80);
 	    SETFLAG(N_Z80);
-	    SETHIDDEN(cpu->AF.b.hi);
+	    SETHIDDEN(cpu->AF.b[HI]);
 	    break;
 
 	case 0x30:	/* JR NC,d */
@@ -2124,14 +2037,9 @@ void Z80_Decode(Z80 *cpu, Z80Byte opcode)
 	    break;
 
 	case 0x32:	/* LD (nnnn),A */
-        {
-            Z80Word addr=FETCH_WORD;
 	    TSTATE(13);
-	    POKE(addr,cpu->AF.b.hi);
-            cpu->priv->memptr.b.lo=(addr + 1) & 0xff;
-            cpu->priv->memptr.b.hi=cpu->AF.b.hi;
+	    POKE(FETCH_WORD,cpu->AF.b[HI]);
 	    break;
-        }
 
 	case 0x33:	/* INC SP */
 	    TSTATE(6);
@@ -2140,27 +2048,27 @@ void Z80_Decode(Z80 *cpu, Z80Byte opcode)
 
 	case 0x34:	/* INC (HL) */
 	    TSTATE(11);
-	    OFFSET(*HL,off);
+	    OFFSET(off);
 	    OP_ON_MEM(INC8,*HL+off);
 	    break;
 
 	case 0x35:	/* DEC (HL) */
 	    TSTATE(11);
-	    OFFSET(*HL,off);
+	    OFFSET(off);
 	    OP_ON_MEM(DEC8,*HL+off);
 	    break;
 
 	case 0x36:	/* LD (HL),n */
 	    TSTATE(10);
-	    OFFSET(*HL,off);
-	    POKE(*HL+off,FETCH_BYTE);
+	    OFFSET(off);
+	    cpu->mwrite(cpu,*HL+off,FETCH_BYTE);
 	    break;
 
 	case 0x37:	/* SCF */
 	    TSTATE(4);
-            cpu->AF.b.lo=(cpu->AF.b.lo&(S_Z80|Z_Z80|P_Z80))
+	    cpu->AF.b[LO]=(cpu->AF.b[LO]&(S_Z80|Z_Z80|P_Z80))
 			  | C_Z80
-			  | (cpu->AF.b.hi&(B3_Z80|B5_Z80));
+			  | (cpu->AF.b[HI]&(B3_Z80|B5_Z80));
 	    break;
 
 	case 0x38:	/* JR C,d */
@@ -2173,13 +2081,9 @@ void Z80_Decode(Z80 *cpu, Z80Byte opcode)
 	    break;
 
 	case 0x3a:	/* LD A,(nnnn) */
-        {
-            Z80Word addr=FETCH_WORD;
 	    TSTATE(13);
-	    cpu->AF.b.hi=PEEK(addr);
-            cpu->priv->memptr.w=addr + 1;
+	    cpu->AF.b[HI]=cpu->mread(cpu,FETCH_WORD);
 	    break;
-        }
 
 	case 0x3b:	/* DEC SP */
 	    TSTATE(6);
@@ -2188,93 +2092,91 @@ void Z80_Decode(Z80 *cpu, Z80Byte opcode)
 
 	case 0x3c:	/* INC A */
 	    TSTATE(4);
-	    INC8(cpu->AF.b.hi);
+	    INC8(cpu->AF.b[HI]);
 	    break;
 
 	case 0x3d:	/* DEC A */
 	    TSTATE(4);
-	    DEC8(cpu->AF.b.hi);
+	    DEC8(cpu->AF.b[HI]);
 	    break;
 
 	case 0x3e:	/* LD A,n */
 	    TSTATE(7);
-	    cpu->AF.b.hi=FETCH_BYTE;
+	    cpu->AF.b[HI]=FETCH_BYTE;
 	    break;
 
 	case 0x3f:	/* CCF */
 	    TSTATE(4);
-
-            CLRFLAG(N_Z80);
 
 	    if (CARRY)
 	    	SETFLAG(H_Z80);
 	    else
 	    	CLRFLAG(H_Z80);
 
-	    cpu->AF.b.lo^=C_Z80;
-	    SETHIDDEN(cpu->AF.b.hi);
+	    cpu->AF.b[LO]^=C_Z80;
+	    SETHIDDEN(cpu->AF.b[HI]);
 	    break;
 
-	LD_BLOCK(0x40,cpu->BC.b.hi,cpu->BC.b.hi)
-	LD_BLOCK(0x48,cpu->BC.b.lo,cpu->BC.b.lo)
-	LD_BLOCK(0x50,cpu->DE.b.hi,cpu->DE.b.hi)
-	LD_BLOCK(0x58,cpu->DE.b.lo,cpu->DE.b.lo)
-	LD_BLOCK(0x60,*H,cpu->HL.b.hi)
-	LD_BLOCK(0x68,*L,cpu->HL.b.lo)
+	LD_BLOCK(0x40,cpu->BC.b[HI],cpu->BC.b[HI])
+	LD_BLOCK(0x48,cpu->BC.b[LO],cpu->BC.b[LO])
+	LD_BLOCK(0x50,cpu->DE.b[HI],cpu->DE.b[HI])
+	LD_BLOCK(0x58,cpu->DE.b[LO],cpu->DE.b[LO])
+	LD_BLOCK(0x60,*H,cpu->HL.b[HI])
+	LD_BLOCK(0x68,*L,cpu->HL.b[LO])
 
 	case 0x70:	/* LD (HL),B */
 	    TSTATE(7);
-	    OFFSET(*HL,off);
-	    POKE(*HL+off,cpu->BC.b.hi);
+	    OFFSET(off);
+	    cpu->mwrite(cpu,*HL+off,cpu->BC.b[HI]);
 	    break;
 
 	case 0x71:	/* LD (HL),C */
 	    TSTATE(7);
-	    OFFSET(*HL,off);
-	    POKE(*HL+off,cpu->BC.b.lo);
+	    OFFSET(off);
+	    cpu->mwrite(cpu,*HL+off,cpu->BC.b[LO]);
 	    break;
 
 	case 0x72:	/* LD (HL),D */
 	    TSTATE(7);
-	    OFFSET(*HL,off);
-	    POKE(*HL+off,cpu->DE.b.hi);
+	    OFFSET(off);
+	    cpu->mwrite(cpu,*HL+off,cpu->DE.b[HI]);
 	    break;
 
 	case 0x73:	/* LD (HL),E */
 	    TSTATE(7);
-	    OFFSET(*HL,off);
-	    POKE(*HL+off,cpu->DE.b.lo);
+	    OFFSET(off);
+	    cpu->mwrite(cpu,*HL+off,cpu->DE.b[LO]);
 	    break;
 
 	case 0x74:	/* LD (HL),H */
 	    TSTATE(7);
-	    OFFSET(*HL,off);
-	    POKE(*HL+off,cpu->HL.b.hi);
+	    OFFSET(off);
+	    cpu->mwrite(cpu,*HL+off,cpu->HL.b[HI]);
 	    break;
 
 	case 0x75:	/* LD (HL),L */
 	    TSTATE(7);
-	    OFFSET(*HL,off);
-	    POKE(*HL+off,cpu->HL.b.lo);
+	    OFFSET(off);
+	    cpu->mwrite(cpu,*HL+off,cpu->HL.b[LO]);
 	    break;
 
 	case 0x76:	/* HALT */
 	    TSTATE(4);
 	    cpu->PC--;
 
-	    if (!PRIV->halt)
+	    if (!cpu->halt)
 		CALLBACK(eZ80_Halt,1);
 
-	    PRIV->halt=TRUE;
+	    cpu->halt=TRUE;
 	    break;
 
 	case 0x77:	/* LD (HL),A */
 	    TSTATE(7);
-	    OFFSET(*HL,off);
-	    POKE(*HL+off,cpu->AF.b.hi);
+	    OFFSET(off);
+	    cpu->mwrite(cpu,*HL+off,cpu->AF.b[HI]);
 	    break;
 
-	LD_BLOCK(0x78,cpu->AF.b.hi,cpu->AF.b.hi)
+	LD_BLOCK(0x78,cpu->AF.b[HI],cpu->AF.b[HI])
 
 	ALU_BLOCK(0x80,ADD8)
 	ALU_BLOCK(0x88,ADC8)
@@ -2338,7 +2240,7 @@ void Z80_Decode(Z80 *cpu, Z80Byte opcode)
 
 	    /* Check for previous IX/IY shift.
 	    */
-	    if (PRIV->shift!=0)
+	    if (cpu->shift!=0)
 	    {
 		Z80Relative cb_offset;
 
@@ -2383,15 +2285,8 @@ void Z80_Decode(Z80 *cpu, Z80Byte opcode)
 
 	case 0xd3:	/* OUT (n),A */
 	    TSTATE(11);
-	    if (PRIV->pwrite)
-	    {
-		Z80Word port;
-
-		port=FETCH_BYTE;
-		port|=(Z80Word)cpu->AF.b.hi<<8;
-                PRIV->memptr.w=port+1;
-	    	PRIV->pwrite(cpu,port,cpu->AF.b.hi);
-	    }
+	    if (cpu->pwrite)
+	    	cpu->pwrite(cpu,FETCH_BYTE,cpu->AF.b[HI]);
 	    else
 	    	cpu->PC++;
 	    break;
@@ -2431,14 +2326,13 @@ void Z80_Decode(Z80 *cpu, Z80Byte opcode)
 
 	case 0xdb:	/* IN A,(n) */
 	    TSTATE(11);
-	    if (PRIV->pread)
+	    if (cpu->pread)
 	    {
 		Z80Word port;
 
 		port=FETCH_BYTE;
-		port|=(Z80Word)cpu->AF.b.hi<<8;
-		cpu->AF.b.hi=PRIV->pread(cpu,port);
-                PRIV->memptr.w=port+1;
+		port|=(Z80Word)cpu->AF.b[HI]<<8;
+		cpu->AF.b[HI]=cpu->pread(cpu,port);
 	    }
 	    else
 	    	cpu->PC++;
@@ -2452,7 +2346,7 @@ void Z80_Decode(Z80 *cpu, Z80Byte opcode)
 	    TSTATE(4);
 	    INC_R;
 
-	    PRIV->shift=opcode;
+	    cpu->shift=opcode;
 	    Z80_Decode(cpu,FETCH_BYTE);
 	    break;
 
@@ -2479,15 +2373,14 @@ void Z80_Decode(Z80 *cpu, Z80Byte opcode)
 	    break;
 
 	case 0xe3:	/* EX (SP),HL */
-        {
+	    {
 	    Z80Word tmp;
 	    TSTATE(19);
 	    POP(tmp);
 	    PUSH(*HL);
 	    *HL=tmp;
-            cpu->priv->memptr.w=tmp;
+	    }
 	    break;
-        }
 
 	case 0xe4:	/* CALL PO,nnnn */
 	    CALL_COND(!IS_P);
@@ -2607,7 +2500,7 @@ void Z80_Decode(Z80 *cpu, Z80Byte opcode)
 	    TSTATE(4);
 	    INC_R;
 
-	    PRIV->shift=opcode;
+	    cpu->shift=opcode;
 	    Z80_Decode(cpu,FETCH_BYTE);
 	    break;
 
@@ -2622,6 +2515,3 @@ void Z80_Decode(Z80 *cpu, Z80Byte opcode)
 
     }
 }
-
-
-/* END OF FILE */

@@ -2,11 +2,11 @@
 
     z80 - Z80 Emulator
 
-    Copyright (C) 2021  Ian Cowburn <ianc@noddybox.co.uk>
+    Copyright (C) 2006  Ian Cowburn <deathstation9000@gmail.com>
 
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
-    the Free Software Foundation; either version 3 of the License, or
+    the Free Software Foundation; either version 2 of the License, or
     (at your option) any later version.
 
     This program is distributed in the hope that it will be useful,
@@ -15,15 +15,14 @@
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with this program; if not, see <http://www.gnu.org/licenses/>
+    along with this program; if not, write to the Free Software
+    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
     -------------------------------------------------------------------------
 
     $Id$
 
 */
-#include "z80_config.h"
-
 #ifdef ENABLE_DISASSEM
 
 #include <stdio.h>
@@ -61,11 +60,7 @@ const char *Z80_Dis_Printf(const char *format, ...)
 
 Z80Byte Z80_Dis_FetchByte(Z80 *cpu, Z80Word *pc)
 {
-#ifdef ENABLE_ARRAY_MEMORY
-    return Z80_MEMORY[(*pc)++];
-#else
-    return cpu->priv->disread(cpu,(*pc)++);
-#endif
+    return cpu->disread(cpu,(*pc)++);
 }
 
 
@@ -99,17 +94,17 @@ const char *Z80_Dis_GetArg(void)
 }
 
 
-static const char *GetLabel(Z80Word w)
+static const char *GetLabel(Z80 *z80, Z80Word w)
 {
-    if (z80_labels)
+    if (z80->labels)
     {
     	int f;
 
-	for(f=0;z80_labels[f].label;f++)
+	for(f=0;z80->labels[f].label;f++)
 	{
-	    if (z80_labels[f].address==w)
+	    if (z80->labels[f].address==w)
 	    {
-	    	return z80_labels[f].label;
+	    	return z80->labels[f].label;
 	    }
 	}
     }
@@ -311,7 +306,7 @@ static void DIS_LD_ADDR_IX(Z80 *z80, Z80Byte op, Z80Word *pc)
 
     w=Z80_Dis_FetchWord(z80,pc);
 
-    if ((p=GetLabel(w)))
+    if ((p=GetLabel(z80, w)))
 	Z80_Dis_Set("ld",Z80_Dis_Printf("(%s),ix",p));
     else
 	Z80_Dis_Set("ld",Z80_Dis_Printf("($%.4x),ix",w));
@@ -349,7 +344,7 @@ static void DIS_LD_IX_ADDR(Z80 *z80, Z80Byte op, Z80Word *pc)
 
     w=Z80_Dis_FetchWord(z80,pc);
 
-    if ((p=GetLabel(w)))
+    if ((p=GetLabel(z80, w)))
 	Z80_Dis_Set("ld",Z80_Dis_Printf("ix,(%s)",p));
     else
 	Z80_Dis_Set("ld",Z80_Dis_Printf("ix,($%.4x)",w));
@@ -738,7 +733,7 @@ static void DIS_ED_LD_ADDR_R16(Z80 *z80, Z80Byte op, Z80Word *pc)
 
     w=Z80_Dis_FetchWord(z80,pc);
 
-    if ((p=GetLabel(w)))
+    if ((p=GetLabel(z80, w)))
 	Z80_Dis_Set("ld",Z80_Dis_Printf("(%s),%s",p,z80_dis_reg16[(op-0x40)/16]));
     else
 	Z80_Dis_Set("ld",Z80_Dis_Printf("($%.4x),%s",w,z80_dis_reg16[(op-0x40)/16]));
@@ -776,7 +771,7 @@ static void DIS_ED_LD_R16_ADDR(Z80 *z80, Z80Byte op, Z80Word *pc)
 
     w=Z80_Dis_FetchWord(z80,pc);
 
-    if ((p=GetLabel(w)))
+    if ((p=GetLabel(z80, w)))
 	Z80_Dis_Set("ld",Z80_Dis_Printf("%s,(%s)",z80_dis_reg16[(op-0x40)/16],p));
     else
 	Z80_Dis_Set("ld",Z80_Dis_Printf("%s,($%.4x)",z80_dis_reg16[(op-0x40)/16],w));
@@ -999,7 +994,7 @@ static void DIS_LD_ADDR_IY(Z80 *z80, Z80Byte op, Z80Word *pc)
 
     w=Z80_Dis_FetchWord(z80,pc);
 
-    if ((p=GetLabel(w)))
+    if ((p=GetLabel(z80, w)))
 	Z80_Dis_Set("ld",Z80_Dis_Printf("(%s),iy",p));
     else
 	Z80_Dis_Set("ld",Z80_Dis_Printf("($%.4x),iy",w));
@@ -1037,7 +1032,7 @@ static void DIS_LD_IY_ADDR(Z80 *z80, Z80Byte op, Z80Word *pc)
 
     w=Z80_Dis_FetchWord(z80,pc);
 
-    if ((p=GetLabel(w)))
+    if ((p=GetLabel(z80, w)))
 	Z80_Dis_Set("ld",Z80_Dis_Printf("iy,(%s)",p));
     else
 	Z80_Dis_Set("ld",Z80_Dis_Printf("iy,($%.4x)",w));
@@ -1457,11 +1452,7 @@ static void DIS_DJNZ (Z80 *z80, Z80Byte op, Z80Word *pc)
 {
     Z80Word new;
 
-#ifdef ENABLE_ARRAY_MEMORY
-    new=*pc+(Z80Relative)Z80_MEMORY[*pc]+1;
-#else
-    new=*pc+(Z80Relative)z80->priv->disread(z80,*pc)+1;
-#endif
+    new=*pc+(Z80Relative)z80->disread(z80,*pc)+1;
     (*pc)++;
     Z80_Dis_Set("djnz",Z80_Dis_Printf("$%.4x",new));
 }
@@ -1476,14 +1467,10 @@ static void DIS_JR (Z80 *z80, Z80Byte op, Z80Word *pc)
     Z80Word new;
     const char *p;
 
-#ifdef ENABLE_ARRAY_MEMORY
-    new=*pc+(Z80Relative)Z80_MEMORY[*pc]+1;
-#else
-    new=*pc+(Z80Relative)z80->priv->disread(z80,*pc)+1;
-#endif
+    new=*pc+(Z80Relative)z80->disread(z80,*pc)+1;
     (*pc)++;
 
-    if ((p=GetLabel(new)))
+    if ((p=GetLabel(z80, new)))
 	Z80_Dis_Set("jr",Z80_Dis_Printf("%s",p));
     else
 	Z80_Dis_Set("jr",Z80_Dis_Printf("$%.4x",new));
@@ -1501,14 +1488,10 @@ static void DIS_JR_CO (Z80 *z80, Z80Byte op, Z80Word *pc)
     const char *p;
 
     con=z80_dis_condition[(op-0x20)/8];
-#ifdef ENABLE_ARRAY_MEMORY
-    new=*pc+(Z80Relative)Z80_MEMORY[*pc]+1;
-#else
-    new=*pc+(Z80Relative)z80->priv->disread(z80,*pc)+1;
-#endif
+    new=*pc+(Z80Relative)z80->disread(z80,*pc)+1;
     (*pc)++;
 
-    if ((p=GetLabel(new)))
+    if ((p=GetLabel(z80, new)))
 	Z80_Dis_Set("jr",Z80_Dis_Printf("%s,%s",con,p));
     else
 	Z80_Dis_Set("jr",Z80_Dis_Printf("%s,$%.4x",con,new));
@@ -1521,7 +1504,7 @@ static void DIS_LD_ADDR_HL (Z80 *z80, Z80Byte op, Z80Word *pc)
 
     w=Z80_Dis_FetchWord(z80,pc);
 
-    if ((p=GetLabel(w)))
+    if ((p=GetLabel(z80, w)))
 	Z80_Dis_Set("ld",Z80_Dis_Printf("(%s),hl",p));
     else
 	Z80_Dis_Set("ld",Z80_Dis_Printf("($%.4x),hl",w));
@@ -1539,7 +1522,7 @@ static void DIS_LD_HL_ADDR (Z80 *z80, Z80Byte op, Z80Word *pc)
 
     w=Z80_Dis_FetchWord(z80,pc);
 
-    if ((p=GetLabel(w)))
+    if ((p=GetLabel(z80, w)))
 	Z80_Dis_Set("ld",Z80_Dis_Printf("hl,(%s)",p));
     else
 	Z80_Dis_Set("ld",Z80_Dis_Printf("hl,($%.4x)",w));
@@ -1557,7 +1540,7 @@ static void DIS_LD_ADDR_A (Z80 *z80, Z80Byte op, Z80Word *pc)
 
     w=Z80_Dis_FetchWord(z80,pc);
 
-    if ((p=GetLabel(w)))
+    if ((p=GetLabel(z80, w)))
 	Z80_Dis_Set("ld",Z80_Dis_Printf("(%s),a",p));
     else
 	Z80_Dis_Set("ld",Z80_Dis_Printf("($%.4x),a",w));
@@ -1575,7 +1558,7 @@ static void DIS_LD_A_ADDR (Z80 *z80, Z80Byte op, Z80Word *pc)
 
     w=Z80_Dis_FetchWord(z80,pc);
 
-    if ((p=GetLabel(w)))
+    if ((p=GetLabel(z80, w)))
 	Z80_Dis_Set("ld",Z80_Dis_Printf("a,(%s)",p));
     else
 	Z80_Dis_Set("ld",Z80_Dis_Printf("a,($%.4x)",w));
@@ -1692,7 +1675,7 @@ static void DIS_JP (Z80 *z80, Z80Byte op, Z80Word *pc)
 
     w=Z80_Dis_FetchWord(z80,pc);
 
-    if ((p=GetLabel(w)))
+    if ((p=GetLabel(z80, w)))
 	Z80_Dis_Set("jp",Z80_Dis_Printf("%s",p));
     else
 	Z80_Dis_Set("jp",Z80_Dis_Printf("$%.4x",w));
@@ -1737,7 +1720,7 @@ static void DIS_JP_CO (Z80 *z80, Z80Byte op, Z80Word *pc)
     w=Z80_Dis_FetchWord(z80,pc);
     con=z80_dis_condition[(op-0xc0)/8];
 
-    if ((p=GetLabel(w)))
+    if ((p=GetLabel(z80, w)))
 	Z80_Dis_Set("jp",Z80_Dis_Printf("%s,%s",con,p));
     else
 	Z80_Dis_Set("jp",Z80_Dis_Printf("%s,$%.4x",con,w));
@@ -1760,7 +1743,7 @@ static void DIS_CALL_CO (Z80 *z80, Z80Byte op, Z80Word *pc)
     w=Z80_Dis_FetchWord(z80,pc);
     con=z80_dis_condition[(op-0xc0)/8];
 
-    if ((p=GetLabel(w)))
+    if ((p=GetLabel(z80, w)))
 	Z80_Dis_Set("call",Z80_Dis_Printf("%s,%s",con,p));
     else
 	Z80_Dis_Set("call",Z80_Dis_Printf("%s,$%.4x",con,w));
@@ -1773,7 +1756,7 @@ static void DIS_CALL (Z80 *z80, Z80Byte op, Z80Word *pc)
 
     w=Z80_Dis_FetchWord(z80,pc);
 
-    if ((p=GetLabel(w)))
+    if ((p=GetLabel(z80, w)))
 	Z80_Dis_Set("call",Z80_Dis_Printf("%s",p));
     else
 	Z80_Dis_Set("call",Z80_Dis_Printf("$%.4x",w));
@@ -2487,5 +2470,3 @@ DIS_OP_CALLBACK	dis_opcode_z80[0x100]=
 
 
 #endif
-
-/* END OF FILE */

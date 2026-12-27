@@ -1,8 +1,7 @@
 /*
+    Z80 - Z80 emulation
 
-    z80 - Z80 emulation
-
-    Copyright (C) 2021  Ian Cowburn <ianc@noddybox.co.uk>
+    Copyright (C) 2027  Ian Cowburn <deathstation9000@gmail.com>
 
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -19,22 +18,21 @@
 
     -------------------------------------------------------------------------
 
-    $Id$
+    Z80
 
 */
 
 #ifndef Z80_H
-#define Z80_H "$Id$"
-
-#include <stdio.h>
-
-/* Configuration
-*/
-#include "z80_config.h"
-
+#define Z80_H
 
 /* ---------------------------------------- TYPES
 */
+
+/* The processor
+*/
+struct Z80;
+typedef struct Z80 Z80;
+
 
 /* Large unsigned type
 */
@@ -54,63 +52,6 @@ typedef signed char Z80Relative;
 /* 16-bit type.  The emulation will exit with code 2 if this isn't 16 bits.
 */
 typedef unsigned short Z80Word;
-
-
-/* A Z80 16-bit register made up of 2 8-bit registers.
-*/
-#ifdef Z80_LITTLE_ENDIAN
-typedef struct
-{
-    Z80Byte             lo;
-    Z80Byte             hi;
-} Z80RegPair;
-#endif
-
-#ifdef Z80_BIG_ENDIAN
-typedef struct
-{
-    Z80Byte             hi;
-    Z80Byte             lo;
-} Z80RegPair;
-#endif
-
-typedef union
-{
-    Z80Word		w;
-    Z80RegPair          b;
-} Z80Reg;
-
-/* The processor
-*/
-struct Z80Private;
-
-typedef struct
-{
-    Z80Word		PC;
-
-    Z80Reg		AF;
-    Z80Reg		BC;
-    Z80Reg		DE;
-    Z80Reg		HL;
-
-    Z80Word		AF_;
-    Z80Word		BC_;
-    Z80Word		DE_;
-    Z80Word		HL_;
-
-    Z80Reg		IX;
-    Z80Reg		IY;
-
-    Z80Word		SP;
-
-    Z80Byte		IFF1;
-    Z80Byte		IFF2;
-    Z80Byte		IM;
-    Z80Byte		I;
-    Z80Byte		R;
-
-    struct Z80Private	*priv;
-} Z80;
 
 
 /* Interfaces used to handle memory
@@ -144,22 +85,47 @@ typedef int	(*Z80Callback)(Z80 *cpu, Z80Val data);
 */
 typedef enum
 {
-    eZ80_Instruction,	/* data = cycles as returned by Z80Cycles             */
+    eZ80_Instruction,	/* data = no cycles since reset                       */
     eZ80_EDHook,	/* data = byte after ED opcode (only for NOP opcodes) */
     eZ80_Halt,		/* data = 1 halt raised, 0 halt cleared by int        */
     eZ80_RETI,		/* data = ignored                                     */
     eZ80_NO_CALLBACK	/* leave at end                                       */
 } Z80CallbackReason;
 
-/* Defines cycle timers
+
+/* Get/settable state of the Z80
 */
-typedef enum
+typedef struct
 {
-    Z80_TIMER_1,
-    Z80_TIMER_2,
-    Z80_TIMER_3,
-    Z80_NO_TIMERS
-} Z80Timer;
+    Z80Word	PC;
+    Z80Word	SP;
+
+    Z80Val	cycle;
+
+    Z80Word	AF;
+    Z80Word	BC;
+    Z80Word	DE;
+    Z80Word	HL;
+
+    Z80Word	AF_;	/* Alternate registers */
+    Z80Word	BC_;
+    Z80Word	DE_;
+    Z80Word	HL_;
+
+    Z80Word	IX;
+    Z80Word	IY;
+
+    Z80Byte	IFF1;
+    Z80Byte	IFF2;
+    Z80Byte	IM;
+    Z80Byte	I;
+    Z80Byte	R;
+
+    /* The following are information only, and not updated by Z80SetState
+    */
+    int		nmi;
+    int		irq;
+} Z80State;
 
 
 /* Flags in the F register
@@ -188,27 +154,47 @@ typedef struct
 } Z80Label;
 
 
+/* The Z80 provides a number of cycle timers
+*/
+typedef enum
+{
+    eZ80_Timer_1,
+    eZ80_Timer_2,
+    eZ80_Timer_3
+} Z80Timer;
+
+
 /* ---------------------------------------- INTERFACES
 */
 
 
 /* Initialises the processor.  
 */
-#ifdef ENABLE_ARRAY_MEMORY
-Z80	*Z80Init(Z80ReadPort read_port,
-		 Z80WritePort write_port);
-#else
 Z80	*Z80Init(Z80ReadMemory read_memory,
 		 Z80WriteMemory write_memory,
 		 Z80ReadPort read_port,
 		 Z80WritePort write_port,
 		 Z80ReadMemory read_for_disassem);
-#endif
 
 
 /* Resets the processor.
 */
 void	Z80Reset(Z80 *cpu);
+
+
+/* Sets the PC
+*/
+void	Z80SetPC(Z80 *cpu, Z80Word PC);
+
+
+/* Gets the PC
+*/
+Z80Word	Z80GetPC(Z80 *cpu);
+
+
+/* Sets the cycle count to the specified count
+*/
+void	Z80ResetCycles(Z80 *cpu, Z80Val cycles);
 
 
 /* Lodge a callback to be invoked after special events.  Returns FALSE
@@ -250,10 +236,12 @@ int	Z80SingleStep(Z80 *cpu);
 void	Z80Exec(Z80 *cpu);
 
 
-/* Manipulate the cylce count of the Z80
+/* Interrogate the state of the Z80
 */
 Z80Val	Z80Cycles(Z80 *cpu);
-void	Z80ResetCycles(Z80 *cpu, Z80Val cycles);
+void	Z80GetState(Z80 *cpu, Z80State *state);
+void	Z80SetState(Z80 *cpu, const Z80State *state);
+
 
 /* Timers that count in cycle counts
 */
@@ -261,21 +249,22 @@ Z80Val  Z80GetTimer(Z80 *cpu, Z80Timer timer);
 void    Z80SetTimer(Z80 *cpu, Z80Timer timer, Z80Val cycles);
 
 
-/* Set address to label mappings for the disassembler
+/* Set address to label mappings for the disassembler.  Note the address
+   of the array is stored so it must persist.
 */
-void	Z80SetLabels(Z80Label labels[]);
+void	Z80SetLabels(Z80 *cpu, const Z80Label labels[]);
 
 
-/* Simple disassembly of memory accessed through read_for_disassem, or 
-   Z80_MEMORY as appropriate.  addr is updated on exit.
+/* Read the memory using a safe no side-effects interface.  It does this using
+   the read_for_disassem interface passed on initialisation.
+*/
+Z80Byte	Z80ReadMemoryByte(Z80 *cpu, Z80Word address);
+Z80Word	Z80ReadMemoryWord(Z80 *cpu, Z80Word address);
+
+
+/* Simple disassembly of memory accessed through read_for_disassem.
+   addr is updated on exit.
 */
 const char *Z80Disassemble(Z80 *cpu, Z80Word *addr);
 
-/* Allows the CPU state to be saved/loaded from a stream
-*/
-void	Z80SaveSnapshot(Z80 *cpu, FILE *fp);
-void	Z80LoadSnapshot(Z80 *cpu, FILE *fp);
-
 #endif
-
-/* END OF FILE */

@@ -1,12 +1,12 @@
 /*
 
-    EMMA - Z80 testbed
+    Z80 - Z80 emulation
 
-    Copyright (C) 2003  Ian Cowburn (ianc@noddybox.demon.co.uk)
+    Copyright (C) 2027  Ian Cowburn <deathstation9000@gmail.com>
 
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
-    the Free Software Foundation; either version 2 of the License, or
+    the Free Software Foundation; either version 3 of the License, or
     (at your option) any later version.
 
     This program is distributed in the hope that it will be useful,
@@ -15,25 +15,19 @@
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with this program; if not, write to the Free Software
-    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+    along with this program; if not, see <http://www.gnu.org/licenses/>
 
     -------------------------------------------------------------------------
 
-*/
-static const char id[]="$Id$";
+    EMMA - Z80 testbed
 
+*/
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
 #include <signal.h>
 #include <stdarg.h>
-
-#ifdef ENABLE_READLINE
-#include <readline/readline.h>
-#include <readline/history.h>
-#endif
 
 #include "z80.h"
 #include "expr.h"
@@ -49,7 +43,7 @@ static const char id[]="$Id$";
 /* ---------------------------------------- GLOBALS
 */
 static Z80		*z80;
-Z80Byte			Z80_MEMORY[0x10000];
+Z80Byte			memory[0x10000];
 static sig_atomic_t	stop=FALSE;
 static int		quit=FALSE;
 
@@ -92,16 +86,16 @@ static Z80Byte Peek(Z80 *cpu, Z80Word addr)
 {
     if (mem_trace)
     {
-    	Log("Read  %2.2x from %4.4x\n",Z80_MEMORY[addr],addr);
+    	Log("Read  %2.2x from %4.4x\n",memory[addr],addr);
     }
 
-    return Z80_MEMORY[addr];
+    return memory[addr];
 }
 
 
 static Z80Byte DisPeek(Z80 *cpu, Z80Word addr)
 {
-    return Z80_MEMORY[addr];
+    return memory[addr];
 }
 
 
@@ -114,7 +108,7 @@ static void Poke(Z80 *cpu, Z80Word addr, Z80Byte b)
 	    Log("Wrote %2.2x to   %4.4x\n",b,addr);
 	}
 
-	Z80_MEMORY[addr]=b;
+	memory[addr]=b;
     }
 }
 #endif
@@ -207,19 +201,19 @@ static const char *FlagString(Z80Byte flag)
 
 static void DisplayState(void)
 {
-    Z80Word pc;
+    Z80State state;
 
-    pc=z80->PC;
+    Z80GetState(z80, &state);
 
     Log("A=%2.2x  F=%s  ",
-		z80->AF.b.hi,FlagString(z80->AF.b.lo));
-    Log("BC=%4.4x  DE=%4.4x  HL=%4.4x  ",z80->BC.w,z80->DE.w,z80->HL.w);
-    Log("IX=%4.4x  IY=%4.4x  SP=%4.4x\n",z80->IX.w,z80->IY.w,z80->SP);
-    Log("I=%2.2x  IM=%2.2x  R=%2.2x  ",z80->I,z80->IM,z80->R);
+		HI(state.AF),FlagString(LO(state.AF)));
+    Log("BC=%4.4x  DE=%4.4x  HL=%4.4x  ",state.BC,state.DE,state.HL);
+    Log("IX=%4.4x  IY=%4.4x  SP=%4.4x\n",state.IX,state.IY,state.SP);
+    Log("I=%2.2x  IM=%2.2x  R=%2.2x  ",state.I,state.IM,state.R);
     Log("IFF1=%2.2x  IFF2=%2.2x  CYCLES=%lu\n",
-    		z80->IFF1,z80->IFF2,Z80Cycles(z80));
-    Log("%4.4x: ",pc);
-    Log("%s\n",Disassemble(&pc));
+    		state.IFF1,state.IFF2,Z80Cycles(z80));
+    Log("%4.4x: ",state.PC);
+    Log("%s\n",Disassemble(&state.PC));
 }
 
 
@@ -240,85 +234,88 @@ static int StrEq(const char *a, const char *b)
 
 static int Expand(void *client, const char *p, long *res)
 {
+    Z80State state;
     int ok=TRUE;
 
+    Z80GetState(z80, &state);
+
     if (StrEq(p,"AF"))
-    	*res=z80->AF.w;
+    	*res=state.AF;
     else if (StrEq(p,"BC"))
-    	*res=z80->BC.w;
+    	*res=state.BC;
     else if (StrEq(p,"DE"))
-    	*res=z80->DE.w;
+    	*res=state.DE;
     else if (StrEq(p,"HL"))
-    	*res=z80->HL.w;
+    	*res=state.HL;
     else if (StrEq(p,"IX"))
-    	*res=z80->IX.w;
+    	*res=state.IX;
     else if (StrEq(p,"IY"))
-    	*res=z80->IY.w;
+    	*res=state.IY;
     else if (StrEq(p,"SP"))
-    	*res=z80->SP;
+    	*res=state.SP;
     else if (StrEq(p,"PC"))
-    	*res=z80->PC;
+    	*res=state.PC;
     else if (StrEq(p,"A"))
-    	*res=HI(z80->AF.w);
+    	*res=HI(state.AF);
     else if (StrEq(p,"F"))
-    	*res=LO(z80->AF.w);
+    	*res=LO(state.AF);
     else if (StrEq(p,"B"))
-    	*res=HI(z80->BC.w);
+    	*res=HI(state.BC);
     else if (StrEq(p,"C"))
-    	*res=LO(z80->BC.w);
+    	*res=LO(state.BC);
     else if (StrEq(p,"D"))
-    	*res=HI(z80->DE.w);
+    	*res=HI(state.DE);
     else if (StrEq(p,"E"))
-    	*res=LO(z80->DE.w);
+    	*res=LO(state.DE);
     else if (StrEq(p,"H"))
-    	*res=HI(z80->HL.w);
+    	*res=HI(state.HL);
     else if (StrEq(p,"L"))
-    	*res=LO(z80->HL.w);
+    	*res=LO(state.HL);
     else if (StrEq(p,"AF_"))
-    	*res=z80->AF_;
+    	*res=state.AF_;
     else if (StrEq(p,"BC_"))
-    	*res=z80->BC_;
+    	*res=state.BC_;
     else if (StrEq(p,"DE_"))
-    	*res=z80->DE_;
+    	*res=state.DE_;
     else if (StrEq(p,"HL_"))
-    	*res=z80->HL_;
+    	*res=state.HL_;
     else if (StrEq(p,"A_"))
-    	*res=HI(z80->AF_);
+    	*res=HI(state.AF_);
     else if (StrEq(p,"F_"))
-    	*res=LO(z80->AF_);
+    	*res=LO(state.AF_);
     else if (StrEq(p,"B_"))
-    	*res=HI(z80->BC_);
+    	*res=HI(state.BC_);
     else if (StrEq(p,"C_"))
-    	*res=LO(z80->BC_);
+    	*res=LO(state.BC_);
     else if (StrEq(p,"D_"))
-    	*res=HI(z80->DE_);
+    	*res=HI(state.DE_);
     else if (StrEq(p,"E_"))
-    	*res=LO(z80->DE_);
+    	*res=LO(state.DE_);
     else if (StrEq(p,"H_"))
-    	*res=HI(z80->HL_);
+    	*res=HI(state.HL_);
     else if (StrEq(p,"L_"))
-	*res=LO(z80->HL_);
+	*res=LO(state.HL_);
     else if (StrEq(p,"IM"))
-	*res=z80->IM;
+	*res=state.IM;
     else if (StrEq(p,"R"))
-	*res=z80->R;
+	*res=state.R;
     else if (StrEq(p,"IFF1"))
-	*res=z80->IFF1;
+	*res=state.IFF1;
     else if (StrEq(p,"IFF2"))
-	*res=z80->IFF2;
+	*res=state.IFF2;
     else if (p[0]=='@')
     {
 	Z80Word n;
 
 	n=Address(p+1);
-	*res=Z80_MEMORY[n];
+	*res=memory[n];
     }
     else if (p[0]=='#')
     {
 	Z80Word n;
 
 	n=Address(p+1);
-	*res=MK(Z80_MEMORY[n+1],Z80_MEMORY[n]);
+	*res=MK(memory[n+1],memory[n]);
     }
     else        /* Check for labels */
     {
@@ -471,7 +468,7 @@ static void DoLoad(int no, const char *arg[])
 
     while((c=getc(fp))!=EOF)
     {
-    	Z80_MEMORY[addr++]=(Z80Byte)c;
+    	memory[addr++]=(Z80Byte)c;
 	total++;
     }
 
@@ -537,7 +534,7 @@ static void DoIntel(int no, const char *arg[])
 	    	Z80Byte b;
 
 		b=ToHex(buff[f*2+9])<<4|ToHex(buff[f*2+10]);
-		Z80_MEMORY[addr++]=b;
+		memory[addr++]=b;
 	    }
 	}
     }
@@ -605,10 +602,10 @@ static void DoDump(int no, const char *arg[])
 	if ((count%8)==0)
 	    Log("0x%4.4x: ",addr);
 
-	Log("  0x%2.2x",Z80_MEMORY[addr]);
+	Log("  0x%2.2x",memory[addr]);
 
-	if (isprint(Z80_MEMORY[addr]))
-	    asc[count%8]=Z80_MEMORY[addr];
+	if (isprint(memory[addr]))
+	    asc[count%8]=memory[addr];
 	else
 	    asc[count%8]='.';
 
@@ -692,7 +689,7 @@ static void DoLabel(int no, const char *arg[])
     if (label)
     	label[f].label=NULL;
 
-    Z80SetLabels(label);
+    Z80SetLabels(z80, label);
 
     fclose(fp);
 }
@@ -710,12 +707,17 @@ static void DoSetPC(int no, const char *arg[])
 {
     if (no<2)
     {
-    	z80->PC=MK(Z80_MEMORY[z80->SP+1],Z80_MEMORY[z80->SP]);
-	z80->SP+=2;
+	Z80State state;
+
+	Z80GetState(z80, &state);
+    	state.PC=MK(memory[state.SP+1],memory[state.SP]);
+	state.SP+=2;
+	Z80SetState(z80, &state);
+
 	DisplayState();
     }
     else
-	z80->PC=Address(arg[1]);
+	Z80SetPC(z80, Address(arg[1]));
 }
 
 
@@ -723,7 +725,7 @@ static void DoRun(int no, const char *arg[])
 {
     if (no>1)
     {
-	z80->PC=Address(arg[1]);
+	Z80SetPC(z80, Address(arg[1]));
     }
 
     while(!stop)
@@ -755,7 +757,7 @@ static void DoUntil(int no, const char *arg[])
 
     if (no>2)
     {
-	z80->PC=Address(arg[2]);
+	Z80SetPC(z80, Address(arg[2]));
     }
 
     while(!stop)
@@ -963,16 +965,19 @@ static Z80Byte ReadPort(Z80 *z80, Z80Word addr)
     Z80Word ptr;
     char expr[1024];
     char *p;
+    Z80State state;
+
+    Z80GetState(z80, &state);
 
     switch(addr&0xff)
     {
     	case 0x80:
-	    ptr=MK(Z80_MEMORY[1],Z80_MEMORY[0]);
+	    ptr=MK(memory[1],memory[0]);
 
 	    p=expr;
 
-	    while(Z80_MEMORY[ptr])
-	    	*p++=Z80_MEMORY[ptr++];
+	    while(memory[ptr])
+	    	*p++=memory[ptr++];
 
 	    *p=0;
 
@@ -983,12 +988,12 @@ static Z80Byte ReadPort(Z80 *z80, Z80Word addr)
 	    break;
 
     	case 0x81:
-	    ptr=z80->DE.w;
+	    ptr=state.DE;
 
 	    p=expr;
 
-	    while(Z80_MEMORY[ptr])
-	    	*p++=Z80_MEMORY[ptr++];
+	    while(memory[ptr])
+	    	*p++=memory[ptr++];
 
 	    *p=0;
 
@@ -1007,9 +1012,9 @@ static Z80Byte ReadPort(Z80 *z80, Z80Word addr)
 
 static void WritePort(Z80 *z80, Z80Word addr, Z80Byte val)
 {
-    Z80Word de;
+    Z80State state;
 
-    de=z80->DE.w;
+    Z80GetState(z80, &state);
 
     switch(addr&0xff)
     {
@@ -1024,22 +1029,22 @@ static void WritePort(Z80 *z80, Z80Word addr, Z80Byte val)
 	    break;
 
     	case 0x82:
-	    while(Z80_MEMORY[de]!='$')
+	    while(memory[state.DE]!='$')
 	    {
-		if (isspace(Z80_MEMORY[de]) ||
-			isprint(Z80_MEMORY[de]))
-		    Log("%c",Z80_MEMORY[de]);
+		if (isspace(memory[state.DE]) ||
+			isprint(memory[state.DE]))
+		    Log("%c",memory[state.DE]);
 
-		de++;
+		state.DE++;
 	    }
 	    fflush(stdout);
 	    break;
 
     	case 0x83:
-	    while(Z80_MEMORY[de])
+	    while(memory[state.DE])
 	    {
-		Log("%c",Z80_MEMORY[de]);
-		de++;
+		Log("%c",memory[state.DE]);
+		state.DE++;
 	    }
 	    fflush(stdout);
 	    break;
@@ -1094,11 +1099,7 @@ int main(int argc, char *argv[])
 {
     const char *autoarg[2]={".","auto"};
 
-#ifndef ENABLE_ARRAY_MEMORY
     z80=Z80Init(Peek,Poke,ReadPort,WritePort,DisPeek);
-#else
-    z80=Z80Init(ReadPort,WritePort);
-#endif
 
     if (!z80)
     {
@@ -1124,26 +1125,6 @@ int main(int argc, char *argv[])
 
     while(!quit)
     {
-#ifdef ENABLE_READLINE
-	char *line;
-
-	if ((line=readline("EMMA> ")))
-	{
-	    Run(line);
-
-	    if (line[0])
-	    {
-	    	add_history(line);
-	    }
-
-	    free(line);
-	}
-	else
-	{
-	    quit=TRUE;
-	    continue;
-	}
-#else
 	char buff[1024];
 
     	Log("EMMA> ");
@@ -1156,13 +1137,7 @@ int main(int argc, char *argv[])
 	}
 
 	Run(buff);
-#endif
     }
 
     return EXIT_SUCCESS;
 }
-
-
-/* END OF FILE */
-
-
