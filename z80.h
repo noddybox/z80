@@ -263,8 +263,9 @@ Z80Word	Z80ReadMemoryWord(Z80 *cpu, Z80Word address);
 
 
 /* Simple disassembly of memory accessed through read_for_disassem.
-   addr is updated on exit.
+   addr is updated on exit so it points at the next opcode.
+   If include_address is TRUE then the address is prefixed on the output.
 */
-const char *Z80Disassemble(Z80 *cpu, Z80Word *addr);
+const char *Z80Disassemble(Z80 *cpu, Z80Word *addr, int include_address);
 
 #endif

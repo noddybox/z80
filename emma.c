@@ -305,17 +305,11 @@ static int Expand(void *client, const char *p, long *res)
 	*res=state.IFF2;
     else if (p[0]=='@')
     {
-	Z80Word n;
-
-	n=Address(p+1);
-	*res=memory[n];
+	*res=Z80ReadMemoryWord(z80, Address(p+1));
     }
     else if (p[0]=='#')
     {
-	Z80Word n;
-
-	n=Address(p+1);
-	*res=MK(memory[n+1],memory[n]);
+	*res=Z80ReadMemoryByte(z80, Address(p+1));
     }
     else        /* Check for labels */
     {
@@ -351,7 +345,7 @@ static Z80Word Address(const char *p)
 
 static const char *Disassemble(Z80Word *addr)
 {
-    return Z80Disassemble(z80,addr);
+    return Z80Disassemble(z80,addr,FALSE);
 }
 
 
