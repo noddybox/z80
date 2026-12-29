@@ -1,3 +1,4 @@
 emma
 *.o
 emucpm.hex
+log.txt

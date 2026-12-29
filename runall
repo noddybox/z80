@@ -1,5 +1,5 @@
+> log.txt
 i emucpm.hex
 l zexall.com 0x100
-#D zexall.lbl
 r 0x100
 q

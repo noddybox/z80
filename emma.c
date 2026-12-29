@@ -1133,5 +1133,10 @@ int main(int argc, char *argv[])
 	Run(buff);
     }
 
+    if (log)
+    {
+    	fclose(log);
+    }
+
     return EXIT_SUCCESS;
 }
