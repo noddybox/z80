@@ -2,7 +2,13 @@
 
 z80 is a simple CPU emulation of the Zilog Z80 CPU.
 The code in the CPU emulation uses just ANSI/ISO features though it does check
-that types are as expected and and exits if they are not.
+that types are as expected and and calss the passed exit routine if they are
+not.
+
+It needs to be told the endianness of the executing processor, so define either
+`Z80_LITTLE_ENDIAN` or `Z80_BIG_ENDIAN`.  Alternatively, if compiling on
+GNU/Linux you can leave it to the compiler to get the endianness from
+`<endian.h>'.
 
 If you make in this directory, it will make `emma`, a testbed for the processor.
 You can run `emma runprelim` to run preliminary tests, `emma rundoc` to run

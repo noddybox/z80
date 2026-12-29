@@ -25,6 +25,29 @@
 #ifndef Z80_H
 #define Z80_H
 
+/* ---------------------------------------- MACROS
+*/
+
+/* Determine endianness
+*/
+#if !defined(Z80_LITTLE_ENDIAN) && !defined(Z80_BIG_ENDIAN) && defined(__linux)
+
+#include <endian.h>
+
+#if __BYTE_ORDER == __LITTLE_ENDIAN
+#define Z80_LITTLE_ENDIAN
+#elif __BYTE_ORDER == __BIG_ENDIAN
+#define Z80_BIG_ENDIAN
+#else
+#error "Unsupported endianness"
+#endif
+
+#endif
+
+#if !defined(Z80_LITTLE_ENDIAN) && !defined(Z80_BIG_ENDIAN)
+#error "Specify either Z80_LITTLE_ENDIAN or Z80_BIG_ENDIAN"
+#endif
+
 /* ---------------------------------------- TYPES
 */
 
@@ -54,6 +77,31 @@ typedef signed char Z80Relative;
 typedef unsigned short Z80Word;
 
 
+/* Z80 register pair
+*/
+#ifdef Z80_LITTLE_ENDIAN
+typedef struct
+{
+    Z80Byte	lo;
+    Z80Byte	hi;
+} Z80RegPair;
+#endif
+
+#ifdef Z80_BIG_ENDIAN
+typedef struct
+{
+    Z80Byte	hi;
+    Z80Byte	lo;
+} Z80RegPair;
+#endif
+
+typedef union
+{
+    Z80Word	w;
+    Z80RegPair	b;
+} Z80Reg;
+
+
 /* Interfaces used to handle memory
 */
 typedef	Z80Byte	(*Z80ReadMemory)(Z80 *cpu, Z80Word address);
@@ -69,6 +117,11 @@ typedef	void	(*Z80WritePort)(Z80 *cpu, Z80Word address, Z80Byte value);
 /* Callback.  Callback should return TRUE for processing to continue.
 */
 typedef int	(*Z80Callback)(Z80 *cpu, Z80Val data);
+
+
+/* Exit routine.  Takes a char pointer which should be displayed.
+*/
+typedef void	(*Z80Exit)(const char *reason);
 
 
 /* Callback reasons
@@ -102,18 +155,18 @@ typedef struct
 
     Z80Val	cycle;
 
-    Z80Word	AF;
-    Z80Word	BC;
-    Z80Word	DE;
-    Z80Word	HL;
+    Z80Reg	AF;
+    Z80Reg	BC;
+    Z80Reg	DE;
+    Z80Reg	HL;
 
-    Z80Word	AF_;	/* Alternate registers */
-    Z80Word	BC_;
-    Z80Word	DE_;
-    Z80Word	HL_;
+    Z80Reg	AF_;	/* Alternate registers */
+    Z80Reg	BC_;
+    Z80Reg	DE_;
+    Z80Reg	HL_;
 
-    Z80Word	IX;
-    Z80Word	IY;
+    Z80Reg	IX;
+    Z80Reg	IY;
 
     Z80Byte	IFF1;
     Z80Byte	IFF2;
@@ -174,7 +227,8 @@ Z80	*Z80Init(Z80ReadMemory read_memory,
 		 Z80WriteMemory write_memory,
 		 Z80ReadPort read_port,
 		 Z80WritePort write_port,
-		 Z80ReadMemory read_for_disassem);
+		 Z80ReadMemory read_for_disassem,
+		 Z80Exit exit_routine);
 
 
 /* Resets the processor.

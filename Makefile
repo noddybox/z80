@@ -22,16 +22,16 @@
 all: emma test
 
 emma: z80.o expr.o emma.o
-	$(CC) -o emma z80.o expr.o emma.o
+	$(CC) -g -o emma z80.o expr.o emma.o
 
 z80.o: z80.c z80.h
-	$(CC) -c z80.c
+	$(CC) -g -c z80.c
 
 expr.o: expr.c expr.h
-	$(CC) -c expr.c
+	$(CC) -g -c expr.c
 
 emma.o: emma.c expr.h z80.h
-	$(CC) -c emma.c
+	$(CC) -g -c emma.c
 
 test: emucpm.hex
 

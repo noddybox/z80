@@ -36,9 +36,7 @@
 #define TRUE 1
 #define FALSE 0
 
-#define HI(w)	(((w)&0xff00)>>8)
-#define LO(w)	((w)&0xff)
-#define MK(h,l)	(((Z80Word)(h))<<8|(l))
+#define MK(h,l)		(((Z80Word)(h))<<8|(l))
 
 /* ---------------------------------------- GLOBALS
 */
@@ -81,7 +79,15 @@ static void	SigInt(int sig)
 
 /* ---------------------------------------- MEMORY
 */
-#ifndef ENABLE_ARRAY_MEMORY
+static void Exit(const char *p)
+{
+    fprintf(stderr, "%s\n", p);
+    exit(EXIT_FAILURE);
+}
+
+
+/* ---------------------------------------- MEMORY
+*/
 static Z80Byte Peek(Z80 *cpu, Z80Word addr)
 {
     if (mem_trace)
@@ -111,7 +117,6 @@ static void Poke(Z80 *cpu, Z80Word addr, Z80Byte b)
 	memory[addr]=b;
     }
 }
-#endif
 
 
 /* ---------------------------------------- COMMANDS AND ASSOC UTILS
@@ -206,9 +211,9 @@ static void DisplayState(void)
     Z80GetState(z80, &state);
 
     Log("A=%2.2x  F=%s  ",
-		HI(state.AF),FlagString(LO(state.AF)));
-    Log("BC=%4.4x  DE=%4.4x  HL=%4.4x  ",state.BC,state.DE,state.HL);
-    Log("IX=%4.4x  IY=%4.4x  SP=%4.4x\n",state.IX,state.IY,state.SP);
+		state.AF.b.hi, FlagString(state.AF.b.lo));
+    Log("BC=%4.4x  DE=%4.4x  HL=%4.4x  ",state.BC.w,state.DE.w,state.HL.w);
+    Log("IX=%4.4x  IY=%4.4x  SP=%4.4x\n",state.IX.w,state.IY.w,state.SP);
     Log("I=%2.2x  IM=%2.2x  R=%2.2x  ",state.I,state.IM,state.R);
     Log("IFF1=%2.2x  IFF2=%2.2x  CYCLES=%lu\n",
     		state.IFF1,state.IFF2,Z80Cycles(z80));
@@ -240,61 +245,61 @@ static int Expand(void *client, const char *p, long *res)
     Z80GetState(z80, &state);
 
     if (StrEq(p,"AF"))
-    	*res=state.AF;
+    	*res=state.AF.w;
     else if (StrEq(p,"BC"))
-    	*res=state.BC;
+    	*res=state.BC.w;
     else if (StrEq(p,"DE"))
-    	*res=state.DE;
+    	*res=state.DE.w;
     else if (StrEq(p,"HL"))
-    	*res=state.HL;
+    	*res=state.HL.w;
     else if (StrEq(p,"IX"))
-    	*res=state.IX;
+    	*res=state.IX.w;
     else if (StrEq(p,"IY"))
-    	*res=state.IY;
+    	*res=state.IY.w;
     else if (StrEq(p,"SP"))
     	*res=state.SP;
     else if (StrEq(p,"PC"))
     	*res=state.PC;
     else if (StrEq(p,"A"))
-    	*res=HI(state.AF);
+    	*res=state.AF.b.hi;
     else if (StrEq(p,"F"))
-    	*res=LO(state.AF);
+    	*res=state.AF.b.lo;
     else if (StrEq(p,"B"))
-    	*res=HI(state.BC);
+    	*res=state.BC.b.hi;
     else if (StrEq(p,"C"))
-    	*res=LO(state.BC);
+    	*res=state.BC.b.lo;
     else if (StrEq(p,"D"))
-    	*res=HI(state.DE);
+    	*res=state.DE.b.hi;
     else if (StrEq(p,"E"))
-    	*res=LO(state.DE);
+    	*res=state.DE.b.lo;
     else if (StrEq(p,"H"))
-    	*res=HI(state.HL);
+    	*res=state.HL.b.hi;
     else if (StrEq(p,"L"))
-    	*res=LO(state.HL);
+    	*res=state.HL.b.lo;
     else if (StrEq(p,"AF_"))
-    	*res=state.AF_;
+    	*res=state.AF_.w;
     else if (StrEq(p,"BC_"))
-    	*res=state.BC_;
+    	*res=state.BC_.w;
     else if (StrEq(p,"DE_"))
-    	*res=state.DE_;
+    	*res=state.DE_.w;
     else if (StrEq(p,"HL_"))
-    	*res=state.HL_;
+    	*res=state.HL_.w;
     else if (StrEq(p,"A_"))
-    	*res=HI(state.AF_);
+    	*res=state.AF_.b.hi;
     else if (StrEq(p,"F_"))
-    	*res=LO(state.AF_);
+    	*res=state.AF_.b.lo;
     else if (StrEq(p,"B_"))
-    	*res=HI(state.BC_);
+    	*res=state.BC_.b.hi;
     else if (StrEq(p,"C_"))
-    	*res=LO(state.BC_);
+    	*res=state.BC_.b.lo;
     else if (StrEq(p,"D_"))
-    	*res=HI(state.DE_);
+    	*res=state.DE_.b.hi;
     else if (StrEq(p,"E_"))
-    	*res=LO(state.DE_);
+    	*res=state.DE_.b.lo;
     else if (StrEq(p,"H_"))
-    	*res=HI(state.HL_);
+    	*res=state.HL_.b.hi;
     else if (StrEq(p,"L_"))
-	*res=LO(state.HL_);
+	*res=state.HL_.b.lo;
     else if (StrEq(p,"IM"))
 	*res=state.IM;
     else if (StrEq(p,"R"))
@@ -982,7 +987,7 @@ static Z80Byte ReadPort(Z80 *z80, Z80Word addr)
 	    break;
 
     	case 0x81:
-	    ptr=state.DE;
+	    ptr=state.DE.w;
 
 	    p=expr;
 
@@ -1023,22 +1028,22 @@ static void WritePort(Z80 *z80, Z80Word addr, Z80Byte val)
 	    break;
 
     	case 0x82:
-	    while(memory[state.DE]!='$')
+	    while(memory[state.DE.w]!='$')
 	    {
-		if (isspace(memory[state.DE]) ||
-			isprint(memory[state.DE]))
-		    Log("%c",memory[state.DE]);
+		if (isspace(memory[state.DE.w]) ||
+			isprint(memory[state.DE.w]))
+		    Log("%c",memory[state.DE.w]);
 
-		state.DE++;
+		state.DE.w++;
 	    }
 	    fflush(stdout);
 	    break;
 
     	case 0x83:
-	    while(memory[state.DE])
+	    while(memory[state.DE.w])
 	    {
-		Log("%c",memory[state.DE]);
-		state.DE++;
+		Log("%c",memory[state.DE.w]);
+		state.DE.w++;
 	    }
 	    fflush(stdout);
 	    break;
@@ -1093,7 +1098,7 @@ int main(int argc, char *argv[])
 {
     const char *autoarg[2]={".","auto"};
 
-    z80=Z80Init(Peek,Poke,ReadPort,WritePort,DisPeek);
+    z80=Z80Init(Peek,Poke,ReadPort,WritePort,DisPeek,Exit);
 
     if (!z80)
     {
