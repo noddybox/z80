@@ -2,7 +2,7 @@
 
 z80 is a simple CPU emulation of the Zilog Z80 CPU.
 The code in the CPU emulation uses just ANSI/ISO features though it does check
-that types are as expected and and calss the passed exit routine if they are
+that types are as expected and and calls the passed exit routine if they are
 not.
 
 It needs to be told the endianness of the executing processor, so define either

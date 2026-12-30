@@ -435,10 +435,7 @@ static void DoLog(int no, const char *arg[])
     if (!(log=fopen(arg[1],"w")))
     {
     	Log("Failed to open %s\n",arg[1]);
-	return;
     }
-    else
-    	setbuf(log,NULL);
 }
 
 
